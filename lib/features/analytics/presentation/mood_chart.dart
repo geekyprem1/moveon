@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:ui' as ui;
 import 'package:intl/intl.dart';
+import '../../../theme/premium_theme_helper.dart';
 import '../../mood/domain/mood_entry.dart';
 import '../../../utils/recovery_calculator.dart';
 
@@ -49,10 +50,9 @@ class MoodChart extends StatelessWidget {
       }
     }
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
+    return PremiumLayeredCard(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
@@ -76,8 +76,7 @@ class MoodChart extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
 

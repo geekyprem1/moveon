@@ -6,6 +6,7 @@ import '../../../providers/providers.dart';
 import '../../../utils/haptic_service.dart';
 import '../domain/journal_entry.dart';
 import 'journal_controller.dart';
+import '../../../theme/premium_theme_helper.dart';
 
 class JournalDetailScreen extends ConsumerStatefulWidget {
   final String? entryId;
@@ -148,6 +149,7 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(
           _isEditMode ? 'Edit Note' : 'New Note',
@@ -159,81 +161,92 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen> {
               icon: const Icon(Icons.delete_outline),
               tooltip: 'Delete Note',
               color: theme.colorScheme.error,
-              onPressed: isLoading ? null : _delete,
+              onPressed: isLoading ? null : () {
+                ref.read(hapticServiceProvider).selection();
+                _delete();
+              },
             ),
           IconButton(
             icon: const Icon(Icons.check),
             tooltip: 'Save Note',
-            onPressed: isLoading ? null : _save,
+            onPressed: isLoading ? null : () {
+              ref.read(hapticServiceProvider).selection();
+              _save();
+            },
           ),
         ],
       ),
-      body: SafeArea(
-        child: isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : Form(
-                key: _formKey,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 20.0),
-                  child: Column(
-                    children: [
-                      // Title Text Field
-                      TextFormField(
-                        controller: _titleController,
-                        textCapitalization: TextCapitalization.sentences,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'Title your thoughts',
-                          border: InputBorder.none,
-                          hintStyle: TextStyle(
-                            color: theme.colorScheme.onSurface.withAlpha(80),
-                            fontWeight: FontWeight.w600,
+      body: PremiumBackground(
+        child: SafeArea(
+          child: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+                  child: PremiumLayeredCard(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        children: [
+                          // Title Text Field
+                          TextFormField(
+                            controller: _titleController,
+                            textCapitalization: TextCapitalization.sentences,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Title your thoughts',
+                              border: InputBorder.none,
+                              hintStyle: TextStyle(
+                                color: theme.colorScheme.onSurface.withAlpha(80),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Please enter a title';
+                              }
+                              return null;
+                            },
                           ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Please enter a title';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
+                          const SizedBox(height: 16),
 
-                      // Note Text Field
-                      Expanded(
-                        child: TextFormField(
-                          controller: _noteController,
-                          keyboardType: TextInputType.multiline,
-                          maxLines: null,
-                          textCapitalization: TextCapitalization.sentences,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            height: 1.6,
-                            color: theme.colorScheme.onSurface.withAlpha(220),
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'How are you holding up in this moment? Write freely...',
-                            border: InputBorder.none,
-                            hintStyle: TextStyle(
-                              color: theme.colorScheme.onSurface.withAlpha(80),
-                              height: 1.6,
+                          // Note Text Field
+                          Expanded(
+                            child: TextFormField(
+                              controller: _noteController,
+                              keyboardType: TextInputType.multiline,
+                              maxLines: null,
+                              textCapitalization: TextCapitalization.sentences,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                height: 1.6,
+                                color: theme.colorScheme.onSurface.withAlpha(220),
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'How are you holding up in this moment? Write freely...',
+                                border: InputBorder.none,
+                                hintStyle: TextStyle(
+                                  color: theme.colorScheme.onSurface.withAlpha(80),
+                                  height: 1.6,
+                                ),
+                              ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Please write down some thoughts';
+                                }
+                                return null;
+                              },
                             ),
                           ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Please write down some thoughts';
-                            }
-                            return null;
-                          },
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+        ),
       ),
     );
   }

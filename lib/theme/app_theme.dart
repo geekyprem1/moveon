@@ -62,6 +62,15 @@ class AppTheme {
         thickness: 1,
         color: AppColors.lightOnSurface.withAlpha(15),
       ),
+      textTheme: const TextTheme(
+        displayLarge: TextStyle(letterSpacing: -2.0, fontWeight: FontWeight.w300),
+        headlineLarge: TextStyle(letterSpacing: -1.0, fontWeight: FontWeight.w800),
+        headlineMedium: TextStyle(letterSpacing: -0.5, fontWeight: FontWeight.bold),
+        titleLarge: TextStyle(letterSpacing: -0.3, fontWeight: FontWeight.w800),
+        bodyLarge: TextStyle(height: 1.55, letterSpacing: 0.1),
+        bodyMedium: TextStyle(height: 1.5, letterSpacing: 0.1),
+        labelSmall: TextStyle(letterSpacing: 1.5, fontWeight: FontWeight.w800),
+      ),
     );
   }
 
@@ -114,6 +123,15 @@ class AppTheme {
       dividerTheme: DividerThemeData(
         thickness: 1,
         color: AppColors.darkOnSurface.withAlpha(15),
+      ),
+      textTheme: const TextTheme(
+        displayLarge: TextStyle(letterSpacing: -2.0, fontWeight: FontWeight.w300),
+        headlineLarge: TextStyle(letterSpacing: -1.0, fontWeight: FontWeight.w800),
+        headlineMedium: TextStyle(letterSpacing: -0.5, fontWeight: FontWeight.bold),
+        titleLarge: TextStyle(letterSpacing: -0.3, fontWeight: FontWeight.w800),
+        bodyLarge: TextStyle(height: 1.55, letterSpacing: 0.1),
+        bodyMedium: TextStyle(height: 1.5, letterSpacing: 0.1),
+        labelSmall: TextStyle(letterSpacing: 1.5, fontWeight: FontWeight.w800),
       ),
     );
   }

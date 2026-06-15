@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../theme/premium_theme_helper.dart';
 import '../../emergency/domain/emergency_click.dart';
 
 class CravingHeatmap extends StatelessWidget {
@@ -109,10 +110,9 @@ class CravingHeatmap extends StatelessWidget {
       insightText = "You are most likely to miss your ex on $difficultDay $timeDesc. Keep using the SOS toolkit during these times.";
     }
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
+    return PremiumLayeredCard(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
@@ -213,8 +213,7 @@ class CravingHeatmap extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildMiniInsight(BuildContext context, String label, String value, Color color) {

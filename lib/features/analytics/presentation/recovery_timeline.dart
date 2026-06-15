@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../theme/premium_theme_helper.dart';
 
 class RecoveryTimeline extends StatelessWidget {
   final int streakDays;
@@ -20,10 +21,9 @@ class RecoveryTimeline extends StatelessWidget {
       {'days': 365, 'title': '365 Days Transformed', 'desc': 'One full year of total release.'},
     ];
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
+    return PremiumLayeredCard(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -89,8 +89,7 @@ class RecoveryTimeline extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildTimelineStep(

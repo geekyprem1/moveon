@@ -6,6 +6,7 @@ import '../../../utils/haptic_service.dart';
 import '../../../providers/providers.dart';
 import '../../../utils/date_formatter.dart';
 import '../domain/journal_entry.dart';
+import '../../../theme/premium_theme_helper.dart';
 
 class JournalListScreen extends ConsumerStatefulWidget {
   const JournalListScreen({super.key});
@@ -31,6 +32,7 @@ class _JournalListScreenState extends ConsumerState<JournalListScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text(
           'Journal Notes',
@@ -42,6 +44,7 @@ class _JournalListScreenState extends ConsumerState<JournalListScreen> {
               icon: const Icon(Icons.sync_rounded),
               tooltip: 'Sync Notes',
               onPressed: () async {
+                ref.read(hapticServiceProvider).selection();
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Syncing journal entries...'),
@@ -53,7 +56,8 @@ class _JournalListScreenState extends ConsumerState<JournalListScreen> {
             ),
         ],
       ),
-      body: Column(
+      body: PremiumBackground(
+        child: Column(
         children: [
           // Premium Search Pill Bar
           Padding(
@@ -118,46 +122,19 @@ class _JournalListScreenState extends ConsumerState<JournalListScreen> {
                 }).toList();
 
                 if (filtered.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(24),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primaryContainer.withAlpha(38),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Text(
-                              '📝',
-                              style: TextStyle(fontSize: 48),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          Text(
-                            _searchQuery.isEmpty
-                                ? 'No journal entries yet.'
-                                : 'No matches found.',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _searchQuery.isEmpty
-                                ? 'Write down your feelings to process your emotions.'
-                                : 'Try searching for something else.',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.secondary.withAlpha(180),
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
+                  return PremiumEmptyState(
+                    emoji: _searchQuery.isEmpty ? '📝' : '🔍',
+                    title: _searchQuery.isEmpty ? 'No journal entries yet.' : 'No matches found.',
+                    subtitle: _searchQuery.isEmpty
+                        ? 'Write down your feelings to process your emotions.'
+                        : 'Try searching for something else.',
+                    buttonText: _searchQuery.isEmpty ? 'Write A Note' : null,
+                    onAction: _searchQuery.isEmpty
+                        ? () {
+                            ref.read(hapticServiceProvider).selection();
+                            context.go('/journal/new');
+                          }
+                        : null,
                   );
                 }
 
@@ -174,6 +151,7 @@ class _JournalListScreenState extends ConsumerState<JournalListScreen> {
           ),
         ],
       ),
+    ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'journal_fab',
         onPressed: () {
@@ -219,7 +197,6 @@ class _JournalCardState extends ConsumerState<_JournalCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     // Limit snippet to 3 lines
     final snippet = widget.entry.note.length > 120
@@ -227,9 +204,6 @@ class _JournalCardState extends ConsumerState<_JournalCard> {
         : widget.entry.note;
 
     final double scale = _isPressed ? 0.98 : 1.0;
-    final double shadowOpacity = _isPressed ? (isDark ? 0.18 : 0.08) : (isDark ? 0.12 : 0.04);
-    final double blurRadius = _isPressed ? 16.0 : 32.0;
-    final Offset offset = _isPressed ? const Offset(0, 4) : const Offset(0, 12);
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _isPressed = true),
@@ -243,28 +217,10 @@ class _JournalCardState extends ConsumerState<_JournalCard> {
         scale: scale,
         duration: const Duration(milliseconds: 150),
         curve: Curves.easeOutCubic,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          curve: Curves.easeOutCubic,
+        child: PremiumLayeredCard(
           margin: const EdgeInsets.only(bottom: 16.0),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-              color: theme.colorScheme.outline.withAlpha(isDark ? 10 : 15),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: shadowOpacity),
-                blurRadius: blurRadius,
-                offset: offset,
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
+          shadowIntensityFactor: _isPressed ? 0.6 : 1.0,
+          child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Header (Title & Sync Status)
@@ -319,7 +275,6 @@ class _JournalCardState extends ConsumerState<_JournalCard> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../theme/premium_theme_helper.dart';
 import '../../../utils/haptic_service.dart';
 import '../../../providers/providers.dart';
 import '../../../utils/recovery_calculator.dart';
@@ -298,7 +299,6 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     
     final coachStateAsync = ref.watch(coachControllerProvider);
     final messagesAsync = ref.watch(coachMessagesProvider);
@@ -385,24 +385,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
               ),
             );
           },
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isDark
-                    ? const [
-                        Color(0xFF191318), // Dark Sakura
-                        Color(0xFF110D12), // Deep Amethyst
-                        Color(0xFF0C090D), // Midnight Black
-                      ]
-                    : const [
-                        Color(0xFFFFFDFB), // Warm Ivory
-                        Color(0xFFFAF5FA), // Soft Lavender
-                        Color(0xFFF6EFF2), // Dusty Rose
-                      ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
+          child: PremiumBackground(
             child: Scaffold(
               backgroundColor: Colors.transparent,
               appBar: AppBar(
@@ -689,23 +672,11 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
     );
   }
 
-  // Glassmorphic Daily Reflection Prompt Card
+  // Premium Daily Reflection Prompt Card
   Widget _buildDailyReflectionCard(CoachState state, ThemeData theme) {
-    final isDark = theme.brightness == Brightness.dark;
-    
-    return Container(
+    return PremiumLayeredCard(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        color: isDark
-            ? theme.colorScheme.primaryContainer.withValues(alpha: 0.12)
-            : theme.colorScheme.primaryContainer.withValues(alpha: 0.4),
-        border: Border.all(
-          color: theme.colorScheme.primary.withValues(alpha: 0.15),
-          width: 0.8,
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -934,25 +905,33 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
     );
   }
 
-  // Premium Custom Chat Input panel
+  // Premium Custom Chat Input panel (floating pill design)
   Widget _buildInputPanel(CoachState state, List<CoachMessage> history, ThemeData theme) {
     final isDark = theme.brightness == Brightness.dark;
     
     return Container(
-      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 22, top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       decoration: BoxDecoration(
         color: isDark
-            ? theme.colorScheme.surface.withValues(alpha: 0.15)
-            : theme.colorScheme.surface.withValues(alpha: 0.4),
-        border: Border(
-          top: BorderSide(
-            color: theme.colorScheme.outline.withValues(alpha: 0.15),
-            width: 0.8,
-          ),
+            ? const Color(0xFF1E1720).withAlpha(180)
+            : const Color(0xFFFFFDFB).withAlpha(220),
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(
+          color: isDark ? Colors.white.withAlpha(12) : Colors.black.withAlpha(8),
+          width: 1.0,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(isDark ? 24 : 10),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
+        bottom: false,
         child: Row(
           children: [
             // SOS Quick Shortcut
@@ -967,10 +946,10 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
                   shape: BoxShape.circle,
                   color: const Color(0xFFC76D6A).withValues(alpha: 0.12),
                 ),
-                child: const Icon(Icons.shield_outlined, color: Color(0xFFC76D6A), size: 22),
+                child: const Icon(Icons.shield_outlined, color: Color(0xFFC76D6A), size: 20),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: TextField(
                 controller: _messageController,
@@ -983,18 +962,11 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
                     fontSize: 14,
                   ),
                   filled: true,
-                  fillColor: isDark
-                      ? theme.colorScheme.surface.withValues(alpha: 0.4)
-                      : theme.colorScheme.surface.withValues(alpha: 0.85),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(26),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.3)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(26),
-                    borderSide: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.6)),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  fillColor: Colors.transparent,
+                  border: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 ),
                 onSubmitted: (text) => _sendMessage(text, history),
               ),
@@ -1013,7 +985,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
                 ],
               ),
               child: IconButton(
-                icon: const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 22),
+                icon: const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 20),
                 onPressed: () => _sendMessage(_messageController.text, history),
               ),
             ),
@@ -1250,28 +1222,10 @@ class _PersonalizationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
-    return Container(
+    return PremiumLayeredCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        color: isDark
-            ? theme.colorScheme.surface.withValues(alpha: 0.2)
-            : theme.colorScheme.surface.withValues(alpha: 0.55),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: isDark ? 15 : 35),
-          width: 0.8,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

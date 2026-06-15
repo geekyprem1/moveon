@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../theme/premium_theme_helper.dart';
 import '../../mood/domain/mood_entry.dart';
 import '../../../utils/recovery_calculator.dart';
 
@@ -62,11 +63,10 @@ class WeeklySummaryCard extends StatelessWidget {
       }
     }
 
-    return Card(
+    return PremiumLayeredCard(
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -130,8 +130,7 @@ class WeeklySummaryCard extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildMetricCell(ThemeData theme, {required String title, required String value}) {

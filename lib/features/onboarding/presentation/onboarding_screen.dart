@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../theme/premium_theme_helper.dart';
 import 'onboarding_controller.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -140,14 +141,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         title: const Text(
           'Tell Us Your Story',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      body: SafeArea(
-        child: Column(
+      body: PremiumBackground(
+        child: SafeArea(
+          child: Column(
           children: [
             // Linear progress indicator at the top
             Padding(
@@ -218,10 +223,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   if (_currentPage > 0)
                     OutlinedButton.icon(
                       onPressed: isLoading ? null : _previousPage,
-                      icon: const Icon(Icons.arrow_back),
+                      icon: const Icon(Icons.arrow_back, size: 16),
                       label: const Text('Back'),
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(100),
+                        ),
+                        side: BorderSide(
+                          color: theme.colorScheme.outline.withAlpha(40),
+                        ),
                       ),
                     )
                   else
@@ -235,11 +246,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             ? _nextPage
                             : _submit,
                     style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
                       backgroundColor: theme.colorScheme.primary,
                       foregroundColor: theme.colorScheme.onPrimary,
+                      elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(100),
                       ),
                     ),
                     child: isLoading
@@ -253,7 +265,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           )
                         : Text(
                             _currentPage < 6 ? 'Next' : 'Begin Journey',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5),
                           ),
                   ),
                 ],
@@ -262,8 +274,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   // NEW STEP 0: Warm Name Input
   Widget _buildNameStep(ThemeData theme) {
@@ -301,12 +314,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               labelText: 'Your Name',
               counterText: '',
               prefixIcon: Icon(Icons.favorite, color: theme.colorScheme.primary.withAlpha(180)),
+              filled: true,
+              fillColor: theme.brightness == Brightness.dark ? Colors.white.withAlpha(10) : Colors.black.withAlpha(6),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: theme.colorScheme.outline.withAlpha(20)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: theme.colorScheme.outline.withAlpha(20)),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
+                borderSide: BorderSide(color: theme.colorScheme.primary.withAlpha(80), width: 1.5),
               ),
             ),
           ),
@@ -338,41 +358,40 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.secondary),
           ),
           const SizedBox(height: 32),
-          InkWell(
-            onTap: () => _selectDate(context),
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                border: Border.all(color: theme.colorScheme.primary, width: 1.5),
-                borderRadius: BorderRadius.circular(12),
-                color: theme.colorScheme.primaryContainer.withAlpha(20),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'SELECTED DATE',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.secondary,
+          PremiumLayeredCard(
+            padding: EdgeInsets.zero,
+            borderRadius: 16,
+            child: InkWell(
+              onTap: () => _selectDate(context),
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'SELECTED DATE',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.secondary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        DateFormat.yMMMMd().format(_breakupDate),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.primary,
+                        const SizedBox(height: 4),
+                        Text(
+                          DateFormat.yMMMMd().format(_breakupDate),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  Icon(Icons.calendar_month, color: theme.colorScheme.primary, size: 28),
-                ],
+                      ],
+                    ),
+                    Icon(Icons.calendar_month, color: theme.colorScheme.primary, size: 28),
+                  ],
+                ),
               ),
             ),
           ),
@@ -412,10 +431,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   child: TextFormField(
                     controller: _yearsController,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
+                    style: theme.textTheme.bodyMedium,
+                    decoration: InputDecoration(
                       labelText: 'Years',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.calendar_today),
+                      prefixIcon: const Icon(Icons.calendar_today),
+                      filled: true,
+                      fillColor: theme.brightness == Brightness.dark ? Colors.white.withAlpha(10) : Colors.black.withAlpha(6),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: theme.colorScheme.outline.withAlpha(20)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: theme.colorScheme.outline.withAlpha(20)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: theme.colorScheme.primary.withAlpha(80), width: 1.5),
+                      ),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) return 'Required';
@@ -430,10 +463,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   child: TextFormField(
                     controller: _monthsController,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
+                    style: theme.textTheme.bodyMedium,
+                    decoration: InputDecoration(
                       labelText: 'Months',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.timelapse),
+                      prefixIcon: const Icon(Icons.timelapse),
+                      filled: true,
+                      fillColor: theme.brightness == Brightness.dark ? Colors.white.withAlpha(10) : Colors.black.withAlpha(6),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: theme.colorScheme.outline.withAlpha(20)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: theme.colorScheme.outline.withAlpha(20)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: theme.colorScheme.primary.withAlpha(80), width: 1.5),
+                      ),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) return 'Required';
@@ -522,55 +569,51 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.secondary),
           ),
           const SizedBox(height: 36),
-          Card(
-            color: theme.colorScheme.primaryContainer.withAlpha(20),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Pain Level',
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          PremiumLayeredCard(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Pain Level',
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      '${_painScore.toInt()} / 10',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.primary,
                       ),
-                      Text(
-                        '${_painScore.toInt()} / 10',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _painScore <= 3
-                        ? 'Mild discomfort. You are holding up ok.'
-                        : _painScore <= 6
-                            ? 'Moderate pain. Cravings and nostalgia are frequent.'
-                            : 'Intense pain. You feel overwhelmed. We are here to help.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.secondary),
-                  ),
-                  const SizedBox(height: 16),
-                  Slider(
-                    value: _painScore,
-                    min: 0,
-                    max: 10,
-                    divisions: 10,
-                    label: _painScore.toInt().toString(),
-                    activeColor: theme.colorScheme.primary,
-                    onChanged: (value) {
-                      setState(() {
-                        _painScore = value;
-                      });
-                    },
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _painScore <= 3
+                      ? 'Mild discomfort. You are holding up ok.'
+                      : _painScore <= 6
+                          ? 'Moderate pain. Cravings and nostalgia are frequent.'
+                          : 'Intense pain. You feel overwhelmed. We are here to help.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.secondary),
+                ),
+                const SizedBox(height: 16),
+                Slider(
+                  value: _painScore,
+                  min: 0,
+                  max: 10,
+                  divisions: 10,
+                  label: _painScore.toInt().toString(),
+                  activeColor: theme.colorScheme.primary,
+                  onChanged: (value) {
+                    setState(() {
+                      _painScore = value;
+                    });
+                  },
+                ),
+              ],
             ),
           ),
         ],
@@ -642,13 +685,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer.withAlpha(20),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: theme.colorScheme.primary.withAlpha(65)),
-            ),
+          PremiumLayeredCard(
+            padding: const EdgeInsets.all(20.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -13,6 +13,7 @@ import '../../../providers/providers.dart';
 import '../../../utils/recovery_calculator.dart';
 import '../../../utils/haptic_service.dart';
 import '../../auth/domain/app_user.dart';
+import '../../../theme/premium_theme_helper.dart';
 import '../../auth/presentation/referral_system_dialog.dart';
 import '../../auth/presentation/legal_screens.dart';
 import '../../dashboard/presentation/feedback_dialog.dart';
@@ -48,6 +49,7 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
         (user.email == 'geekyprem1@gmail.com' || user.email == 'geekyprem4@gmail.com');
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text(
           'My Healing Path',
@@ -59,6 +61,7 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
               icon: const Icon(Icons.developer_mode_rounded),
               tooltip: 'Dev Analytics',
               onPressed: () {
+                ref.read(hapticServiceProvider).selection();
                 Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (context) => const GrowthAnalyticsDashboard(),
@@ -68,7 +71,8 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
             ),
         ],
       ),
-      body: userAsync.when(
+      body: PremiumBackground(
+        child: userAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(child: Text('Error: $err')),
         data: (user) {
@@ -106,25 +110,9 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // User Header Info Container
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: theme.colorScheme.outline.withAlpha(15),
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(6),
-                          blurRadius: 32,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20.0),
-                      child: Column(
+                  PremiumLayeredCard(
+                    padding: const EdgeInsets.all(20.0),
+                    child: Column(
                         children: [
                           Container(
                             padding: const EdgeInsets.all(12),
@@ -163,7 +151,6 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
                         ],
                       ),
                     ),
-                  ),
                   const SizedBox(height: 24),
 
                   // Referral Code & Invites
@@ -171,25 +158,9 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
                   const SizedBox(height: 24),
 
                   // Statistics Grid Card
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: theme.colorScheme.outline.withAlpha(15),
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(6),
-                          blurRadius: 32,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20.0),
-                      child: Column(
+                  PremiumLayeredCard(
+                    padding: const EdgeInsets.all(20.0),
+                    child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
@@ -220,7 +191,6 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
                         ],
                       ),
                     ),
-                  ),
                   const SizedBox(height: 24),
 
                   // Weekly Progress Summary Card
@@ -232,126 +202,92 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
                   const SizedBox(height: 24),
 
                   // Sanctuary Wisdom Insights Card
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: theme.colorScheme.outline.withAlpha(15),
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(6),
-                          blurRadius: 32,
-                          offset: const Offset(0, 12),
+                  PremiumLayeredCard(
+                    padding: const EdgeInsets.all(20.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Sanctuary Wisdom',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            letterSpacing: -0.1,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildInsightItem(
+                          icon: '📈',
+                          title: 'Mood Improvement',
+                          desc: moodImprovement > 0
+                              ? 'Your mood improved by ${moodImprovement.toInt()}% since onboarding.'
+                              : moodImprovement < 0
+                                  ? 'Your mood is down by ${moodImprovement.abs().toInt()}% compared to starting wellness.'
+                                  : 'Mood trend is stable. Continue checking in daily.',
+                          theme: theme,
+                        ),
+                        _buildInsightItem(
+                          icon: '💪',
+                          title: 'Healing Activity',
+                          desc: 'You completed self-care tasks on $completedTasksDays different days.',
+                          theme: theme,
+                        ),
+                        _buildInsightItem(
+                          icon: '🔥',
+                          title: 'Longest Peace',
+                          desc: 'Your longest Days of Space record is ${user.longestStreak} days.',
+                          theme: theme,
+                        ),
+                        _buildInsightItem(
+                          icon: '🌟',
+                          title: 'Strongest Period',
+                          desc: moods.isEmpty
+                              ? 'Log your mood to see your strongest recovery period.'
+                              : 'Your recent average wellness score is ${((RecoveryCalculator.calculateMoodScore(moods)) / 10).toStringAsFixed(1)} / 10.',
+                          theme: theme,
                         ),
                       ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Sanctuary Wisdom',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
-                              letterSpacing: -0.1,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          _buildInsightItem(
-                            icon: '📈',
-                            title: 'Mood Improvement',
-                            desc: moodImprovement > 0
-                                ? 'Your mood improved by ${moodImprovement.toInt()}% since onboarding.'
-                                : moodImprovement < 0
-                                    ? 'Your mood is down by ${moodImprovement.abs().toInt()}% compared to starting wellness.'
-                                    : 'Mood trend is stable. Continue checking in daily.',
-                            theme: theme,
-                          ),
-                          _buildInsightItem(
-                            icon: '💪',
-                            title: 'Healing Activity',
-                            desc: 'You completed self-care tasks on $completedTasksDays different days.',
-                            theme: theme,
-                          ),
-                          _buildInsightItem(
-                            icon: '🔥',
-                            title: 'Longest Peace',
-                            desc: 'Your longest Days of Space record is ${user.longestStreak} days.',
-                            theme: theme,
-                          ),
-                          _buildInsightItem(
-                            icon: '🌟',
-                            title: 'Strongest Period',
-                            desc: moods.isEmpty
-                                ? 'Log your mood to see your strongest recovery period.'
-                                : 'Your recent average wellness score is ${((RecoveryCalculator.calculateMoodScore(moods)) / 10).toStringAsFixed(1)} / 10.',
-                            theme: theme,
-                          ),
-                        ],
-                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
 
                   // Mood Charts Section
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: theme.colorScheme.outline.withAlpha(15),
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(6),
-                          blurRadius: 32,
-                          offset: const Offset(0, 12),
+                  PremiumLayeredCard(
+                    padding: const EdgeInsets.all(20.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Mood Analytics',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                                letterSpacing: -0.1,
+                              ),
+                            ),
+                            SegmentedButton<int>(
+                              segments: const [
+                                ButtonSegment(value: 7, label: Text('7d')),
+                                ButtonSegment(value: 30, label: Text('30d')),
+                              ],
+                              selected: {_selectedChartDays},
+                              onSelectionChanged: (Set<int> newSelection) {
+                                setState(() {
+                                  _selectedChartDays = newSelection.first;
+                                });
+                              },
+                              style: const ButtonStyle(
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                          ],
                         ),
+                        const SizedBox(height: 16),
+                        MoodChart(moods: moods, days: _selectedChartDays),
                       ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Mood Analytics',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
-                                  letterSpacing: -0.1,
-                                ),
-                              ),
-                              SegmentedButton<int>(
-                                segments: const [
-                                  ButtonSegment(value: 7, label: Text('7d')),
-                                  ButtonSegment(value: 30, label: Text('30d')),
-                                ],
-                                selected: {_selectedChartDays},
-                                onSelectionChanged: (Set<int> newSelection) {
-                                  setState(() {
-                                    _selectedChartDays = newSelection.first;
-                                  });
-                                },
-                                style: const ButtonStyle(
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          MoodChart(moods: moods, days: _selectedChartDays),
-                        ],
-                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -365,61 +301,44 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
                   const SizedBox(height: 24),
 
                   // Achievement Badges Section
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: theme.colorScheme.outline.withAlpha(15),
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(6),
-                          blurRadius: 32,
-                          offset: const Offset(0, 12),
+                  PremiumLayeredCard(
+                    padding: const EdgeInsets.all(20.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Achievements & Milestones',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            letterSpacing: -0.1,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Tap any unlocked achievement to share your milestone.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.secondary.withAlpha(180),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            childAspectRatio: 0.8,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 10,
+                          ),
+                          itemCount: AchievementService.badges.length,
+                          itemBuilder: (context, index) {
+                            final badge = AchievementService.badges[index];
+                            final isUnlocked = user.unlockedAchievements.contains(badge.id);
+                            return _buildBadgeWidget(context, badge, isUnlocked, theme);
+                          },
                         ),
                       ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Achievements & Milestones',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
-                              letterSpacing: -0.1,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Tap any unlocked achievement to share your milestone.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.secondary.withAlpha(180),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              childAspectRatio: 0.8,
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
-                            ),
-                            itemCount: AchievementService.badges.length,
-                            itemBuilder: (context, index) {
-                              final badge = AchievementService.badges[index];
-                              final isUnlocked = user.unlockedAchievements.contains(badge.id);
-                              return _buildBadgeWidget(context, badge, isUnlocked, theme);
-                            },
-                          ),
-                        ],
-                      ),
                     ),
                   ),
                 ],
@@ -428,8 +347,9 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
           );
         },
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildStatItem(String label, String value, Color color, ThemeData theme) {
     return Container(
@@ -592,137 +512,120 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
   Widget _buildReferralCard(BuildContext context, AppUser user, ThemeData theme) {
     final hasReferred = user.referredBy != null;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: theme.colorScheme.outline.withAlpha(15),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(6),
-            blurRadius: 32,
-            offset: const Offset(0, 12),
+    return PremiumLayeredCard(
+      padding: const EdgeInsets.all(20.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Support Recovery Together 🤝',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
+              letterSpacing: -0.1,
+            ),
           ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Support Recovery Together 🤝',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                fontSize: 16,
-                letterSpacing: -0.1,
+          const SizedBox(height: 6),
+          Text(
+            'Invite a friend to unlock the Sakura Theme and a Community Supporter badge.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.secondary.withAlpha(180),
+              fontSize: 12,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest.withAlpha(80),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: theme.colorScheme.outline.withAlpha(15),
+                width: 1,
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Invite a friend to unlock the Sakura Theme and a Community Supporter badge.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.secondary.withAlpha(180),
-                fontSize: 12,
-                height: 1.3,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withAlpha(80),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: theme.colorScheme.outline.withAlpha(15),
-                  width: 1,
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'YOUR REFERRAL CODE',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          color: theme.colorScheme.secondary.withAlpha(150),
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        user.referralCode,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          color: theme.colorScheme.primary,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.copy_rounded, size: 18),
-                    tooltip: 'Copy Code',
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: user.referralCode));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Referral code copied to clipboard!')),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (hasReferred)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.check_circle_rounded, color: Colors.green, size: 18),
-                    const SizedBox(width: 8),
                     Text(
-                      'Referred by: ${user.referredBy}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 13),
+                      'YOUR REFERRAL CODE',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: theme.colorScheme.secondary.withAlpha(150),
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      user.referralCode,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: theme.colorScheme.primary,
+                        letterSpacing: 0.5,
+                      ),
                     ),
                   ],
                 ),
-              )
-            else
-              ElevatedButton.icon(
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) => ReferralSystemDialog(user: user),
-                  );
-                },
-                icon: const Icon(Icons.group_add_rounded, size: 18),
-                label: const Text('Enter Friend’s Code', style: TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.5)),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  elevation: 0,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  foregroundColor: theme.colorScheme.onPrimaryContainer,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(100),
-                    side: BorderSide(
-                      color: theme.colorScheme.primary.withAlpha(30),
-                      width: 1,
-                    ),
+                IconButton(
+                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  tooltip: 'Copy Code',
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: user.referralCode));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Referral code copied to clipboard!')),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (hasReferred)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.check_circle_rounded, color: Colors.green, size: 18),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Referred by: ${user.referredBy}',
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 13),
+                  ),
+                ],
+              ),
+            )
+          else
+            ElevatedButton.icon(
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => ReferralSystemDialog(user: user),
+                );
+              },
+              icon: const Icon(Icons.group_add_rounded, size: 18),
+              label: const Text('Enter Friend’s Code', style: TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.5)),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                elevation: 0,
+                backgroundColor: theme.colorScheme.primaryContainer,
+                foregroundColor: theme.colorScheme.onPrimaryContainer,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(100),
+                  side: BorderSide(
+                    color: theme.colorScheme.primary.withAlpha(30),
+                    width: 1,
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -974,117 +877,100 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
   }
 
   Widget _buildSettingsPrivacyCard(BuildContext context, WidgetRef ref, AppUser user, ThemeData theme) {
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: theme.colorScheme.outline.withAlpha(15),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(6),
-            blurRadius: 32,
-            offset: const Offset(0, 12),
+    return PremiumLayeredCard(
+      padding: const EdgeInsets.all(20.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Settings & GDPR Privacy',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
+              letterSpacing: -0.1,
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Theme Selection
+          ListTile(
+            leading: const Icon(Icons.palette_outlined),
+            title: const Text('App Theme'),
+            subtitle: Text(
+              'Color: ${user.selectedTheme == 'sakura' ? 'Sakura' : 'Classic'} • Mode: ${user.themeMode[0].toUpperCase()}${user.themeMode.substring(1)}',
+              style: const TextStyle(fontSize: 11),
+            ),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+            onTap: () => _showThemeSelectionDialog(context, ref, user),
+          ),
+          const Divider(),
+
+          SwitchListTile(
+            secondary: const Icon(Icons.vibration_outlined),
+            title: const Text('Premium Haptics'),
+            subtitle: const Text('Intentional, calming tactile feedback', style: TextStyle(fontSize: 11)),
+            value: user.hapticsEnabled,
+            onChanged: (val) async {
+              final updatedUser = user.copyWith(hapticsEnabled: val);
+              await ref.read(authRepositoryProvider).updateUser(updatedUser);
+              if (val) {
+                ref.read(hapticServiceProvider).selection();
+              }
+            },
+          ),
+          const Divider(),
+          
+          // 1. Share Feedback
+          ListTile(
+            leading: const Icon(Icons.feedback_outlined),
+            title: const Text('Share App Feedback'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+            onTap: () {
+              showDialog(
+                context: context,
+                builder: (context) => FeedbackDialog(user: user),
+              );
+            },
+          ),
+          const Divider(),
+
+          // 2. Export Data (Data Portability)
+          ListTile(
+            leading: const Icon(Icons.download_outlined),
+            title: const Text('Export My Data (JSON)'),
+            subtitle: const Text('Download all journals, letters, and moods', style: TextStyle(fontSize: 11)),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+            onTap: () => _exportUserData(context, ref, user),
+          ),
+          const Divider(),
+
+          // 3. Privacy Policy
+          ListTile(
+            leading: const Icon(Icons.security_outlined),
+            title: const Text('Privacy Policy'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+            onTap: () => LegalScreens.showPrivacyPolicy(context),
+          ),
+          const Divider(),
+
+          // 4. Terms of Service
+          ListTile(
+            leading: const Icon(Icons.gavel_outlined),
+            title: const Text('Terms of Service'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+            onTap: () => LegalScreens.showTermsOfService(context),
+          ),
+          const Divider(),
+
+          // 5. Delete Account (Right to be Forgotten)
+          ListTile(
+            leading: const Icon(Icons.delete_forever_outlined, color: Colors.red),
+            title: const Text('Delete My Account', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+            subtitle: const Text('Permanently erase all data from servers', style: TextStyle(fontSize: 11, color: Colors.redAccent)),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.red),
+            onTap: () => _showDeleteAccountDialog(context, ref, user),
           ),
         ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Settings & GDPR Privacy',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                fontSize: 16,
-                letterSpacing: -0.1,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Theme Selection
-            ListTile(
-              leading: const Icon(Icons.palette_outlined),
-              title: const Text('App Theme'),
-              subtitle: Text(
-                'Color: ${user.selectedTheme == 'sakura' ? 'Sakura' : 'Classic'} • Mode: ${user.themeMode[0].toUpperCase()}${user.themeMode.substring(1)}',
-                style: const TextStyle(fontSize: 11),
-              ),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-              onTap: () => _showThemeSelectionDialog(context, ref, user),
-            ),
-            const Divider(),
-
-            SwitchListTile(
-              secondary: const Icon(Icons.vibration_outlined),
-              title: const Text('Premium Haptics'),
-              subtitle: const Text('Intentional, calming tactile feedback', style: TextStyle(fontSize: 11)),
-              value: user.hapticsEnabled,
-              onChanged: (val) async {
-                final updatedUser = user.copyWith(hapticsEnabled: val);
-                await ref.read(authRepositoryProvider).updateUser(updatedUser);
-                if (val) {
-                  ref.read(hapticServiceProvider).selection();
-                }
-              },
-            ),
-            const Divider(),
-            
-            // 1. Share Feedback
-            ListTile(
-              leading: const Icon(Icons.feedback_outlined),
-              title: const Text('Share App Feedback'),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-              onTap: () {
-                showDialog(
-                  context: context,
-                  builder: (context) => FeedbackDialog(user: user),
-                );
-              },
-            ),
-            const Divider(),
-
-            // 2. Export Data (Data Portability)
-            ListTile(
-              leading: const Icon(Icons.download_outlined),
-              title: const Text('Export My Data (JSON)'),
-              subtitle: const Text('Download all journals, letters, and moods', style: TextStyle(fontSize: 11)),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-              onTap: () => _exportUserData(context, ref, user),
-            ),
-            const Divider(),
-
-            // 3. Privacy Policy
-            ListTile(
-              leading: const Icon(Icons.security_outlined),
-              title: const Text('Privacy Policy'),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-              onTap: () => LegalScreens.showPrivacyPolicy(context),
-            ),
-            const Divider(),
-
-            // 4. Terms of Service
-            ListTile(
-              leading: const Icon(Icons.gavel_outlined),
-              title: const Text('Terms of Service'),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-              onTap: () => LegalScreens.showTermsOfService(context),
-            ),
-            const Divider(),
-
-            // 5. Delete Account (Right to be Forgotten)
-            ListTile(
-              leading: const Icon(Icons.delete_forever_outlined, color: Colors.red),
-              title: const Text('Delete My Account', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-              subtitle: const Text('Permanently erase all data from servers', style: TextStyle(fontSize: 11, color: Colors.redAccent)),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.red),
-              onTap: () => _showDeleteAccountDialog(context, ref, user),
-            ),
-          ],
-        ),
       ),
     );
   }

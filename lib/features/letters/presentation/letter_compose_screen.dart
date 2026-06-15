@@ -6,6 +6,7 @@ import '../../../providers/providers.dart';
 import '../../../utils/haptic_service.dart';
 import '../domain/unsent_letter.dart';
 import 'burning_animation.dart';
+import '../../../theme/premium_theme_helper.dart';
 
 class LetterComposeScreen extends ConsumerStatefulWidget {
   final String? letterId;
@@ -283,24 +284,31 @@ class _LetterComposeScreenState extends ConsumerState<LetterComposeScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(widget.letterId == null ? 'Write an Echo' : 'Edit Echo'),
         actions: [
           IconButton(
             icon: const Icon(Icons.check),
             tooltip: 'Save Draft',
-            onPressed: _isLoading ? null : _saveDraft,
+            onPressed: _isLoading ? null : () {
+              ref.read(hapticServiceProvider).selection();
+              _saveDraft();
+            },
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
+      body: PremiumBackground(
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+                  child: PremiumLayeredCard(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // Guidance Text
@@ -482,6 +490,8 @@ class _LetterComposeScreenState extends ConsumerState<LetterComposeScreen> {
                 ),
               ),
             ),
-    );
+          ),
+        ),
+      );
   }
 }

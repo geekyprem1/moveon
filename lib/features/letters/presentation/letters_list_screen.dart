@@ -6,6 +6,7 @@ import '../../../providers/providers.dart';
 import '../../../utils/haptic_service.dart';
 import '../domain/unsent_letter.dart';
 import 'letter_compose_screen.dart';
+import '../../../theme/premium_theme_helper.dart';
 
 class LettersListScreen extends ConsumerWidget {
   const LettersListScreen({super.key});
@@ -220,6 +221,7 @@ class LettersListScreen extends ConsumerWidget {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
+        backgroundColor: Colors.transparent,
         appBar: AppBar(
           title: const Text(
             'Released Echoes',
@@ -234,7 +236,8 @@ class LettersListScreen extends ConsumerWidget {
             ],
           ),
         ),
-        body: TabBarView(
+        body: PremiumBackground(
+          child: TabBarView(
           children: [
             // Active Drafts
             activeAsync.when(
@@ -258,23 +261,9 @@ class LettersListScreen extends ConsumerWidget {
                   itemCount: list.length,
                   itemBuilder: (context, index) {
                     final letter = list[index];
-                    return Container(
+                    return PremiumLayeredCard(
                       margin: const EdgeInsets.only(bottom: 16.0),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(
-                          color: theme.colorScheme.outline.withAlpha(15),
-                          width: 1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(6),
-                            blurRadius: 32,
-                            offset: const Offset(0, 12),
-                          ),
-                        ],
-                      ),
+                      padding: EdgeInsets.zero,
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
@@ -362,12 +351,9 @@ class LettersListScreen extends ConsumerWidget {
                   itemBuilder: (context, index) {
                     final letter = list[index];
                     final duration = letter.lockUntil!.difference(DateTime.now());
-                    return Container(
+                    return PremiumLayeredCard(
                       margin: const EdgeInsets.only(bottom: 16.0),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest.withAlpha(40),
-                        borderRadius: BorderRadius.circular(28),
-                      ),
+                      padding: EdgeInsets.zero,
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
@@ -447,16 +433,10 @@ class LettersListScreen extends ConsumerWidget {
                   itemBuilder: (context, index) {
                     final letter = list[index];
                     final dateStr = DateFormat.yMMMMd().format(letter.burntAt ?? letter.createdAt);
-                    return Container(
+                    return PremiumLayeredCard(
+                      customColor: theme.colorScheme.errorContainer.withAlpha(20),
                       margin: const EdgeInsets.only(bottom: 16.0),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.errorContainer.withAlpha(30),
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(
-                          color: theme.colorScheme.error.withAlpha(15),
-                          width: 1,
-                        ),
-                      ),
+                      padding: EdgeInsets.zero,
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
@@ -512,7 +492,8 @@ class LettersListScreen extends ConsumerWidget {
             ),
           ],
         ),
-        floatingActionButton: FloatingActionButton.extended(
+      ),
+      floatingActionButton: FloatingActionButton.extended(
           heroTag: 'letters_fab',
           onPressed: () {
             ref.read(hapticServiceProvider).selection();
@@ -552,58 +533,12 @@ class LettersListScreen extends ConsumerWidget {
     String? buttonText,
     VoidCallback? onAction,
   }) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(32.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            emoji,
-            style: const TextStyle(fontSize: 48),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            title,
-            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            subtitle,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.secondary.withAlpha(180),
-              height: 1.4,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          if (buttonText != null && onAction != null) ...[
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: onAction,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                elevation: 0,
-                backgroundColor: theme.colorScheme.primaryContainer,
-                foregroundColor: theme.colorScheme.onPrimaryContainer,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(100),
-                  side: BorderSide(
-                    color: theme.colorScheme.primary.withAlpha(30),
-                    width: 1,
-                  ),
-                ),
-              ),
-              child: Text(
-                buttonText,
-                style: const TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.5),
-              ),
-            ),
-          ],
-        ],
-      ),
+    return PremiumEmptyState(
+      emoji: emoji,
+      title: title,
+      subtitle: subtitle,
+      buttonText: buttonText,
+      onAction: onAction,
     );
   }
 }

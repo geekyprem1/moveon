@@ -15,6 +15,7 @@ import '../../mood/domain/mood_entry.dart';
 import 'dashboard_controller.dart';
 import '../../../utils/haptic_service.dart';
 import 'celebration_overlay.dart';
+import '../../../theme/premium_theme_helper.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -264,6 +265,65 @@ class DashboardScreen extends ConsumerWidget {
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        onTap: () {
+          final nextState = !isDone;
+          
+          // Check if this completes all daily tasks (success haptic + overlay)
+          bool completesAll = false;
+          final dailyTasks = ref.read(dailyCompletedTasksProvider).value ?? {};
+          final date = DateTime.now();
+          final todayRituals = AppTasks.getDailyRituals(date);
+          
+          if (nextState) {
+            final prospectiveCompleted = Set<String>.from(dailyTasks)..add(task.id);
+            final todayIds = todayRituals.map((r) => r.id).toSet();
+            if (todayIds.every((id) => prospectiveCompleted.contains(id))) {
+              completesAll = true;
+            }
+          }
+
+          if (completesAll) {
+            ref.read(hapticServiceProvider).success();
+            // Show celebration overlay
+            final user = ref.read(appUserProvider).value;
+            final currentXp = user?.healingXp ?? 0;
+            Navigator.of(context).push(
+              PageRouteBuilder(
+                opaque: false,
+                barrierColor: Colors.black.withAlpha(220),
+                pageBuilder: (context, _, __) => CelebrationOverlay(
+                  currentXp: currentXp + 5, // Account for this completion
+                  onDismiss: () => Navigator.of(context).pop(),
+                ),
+              ),
+            );
+          } else {
+            ref.read(hapticServiceProvider).medium();
+          }
+
+          ref.read(dashboardControllerProvider.notifier).toggleTask(task.id, nextState);
+          if (nextState) {
+            ScaffoldMessenger.of(context).clearSnackBars();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Row(
+                  children: [
+                    const Text('✨', style: TextStyle(fontSize: 16)),
+                    const SizedBox(width: 8),
+                    Text('+5 Healing XP Earned (${task.completedVerb}!)'),
+                  ],
+                ),
+                duration: const Duration(seconds: 2),
+                behavior: SnackBarBehavior.floating,
+                width: 280,
+                backgroundColor: Colors.teal,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            );
+          }
+        },
         leading: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
@@ -300,115 +360,54 @@ class DashboardScreen extends ConsumerWidget {
             ),
           ),
         ),
-        trailing: GestureDetector(
-          onTap: () {
-            final nextState = !isDone;
-            
-            // Check if this completes all daily tasks (success haptic + overlay)
-            bool completesAll = false;
-            final dailyTasks = ref.read(dailyCompletedTasksProvider).value ?? {};
-            final date = DateTime.now();
-            final todayRituals = AppTasks.getDailyRituals(date);
-            
-            if (nextState) {
-              final prospectiveCompleted = Set<String>.from(dailyTasks)..add(task.id);
-              final todayIds = todayRituals.map((r) => r.id).toSet();
-              if (todayIds.every((id) => prospectiveCompleted.contains(id))) {
-                completesAll = true;
-              }
-            }
-
-            if (completesAll) {
-              ref.read(hapticServiceProvider).success();
-              // Show celebration overlay
-              final user = ref.read(appUserProvider).value;
-              final currentXp = user?.healingXp ?? 0;
-              Navigator.of(context).push(
-                PageRouteBuilder(
-                  opaque: false,
-                  barrierColor: Colors.black.withAlpha(220),
-                  pageBuilder: (context, _, __) => CelebrationOverlay(
-                    currentXp: currentXp + 5, // Account for this completion
-                    onDismiss: () => Navigator.of(context).pop(),
+        trailing: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          transitionBuilder: (child, animation) {
+            return ScaleTransition(
+              scale: animation,
+              child: FadeTransition(
+                opacity: animation,
+                child: child,
+              ),
+            );
+          },
+          child: isDone
+              ? Container(
+                  key: const ValueKey('done'),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withAlpha(25),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.green.withAlpha(80), width: 1.5),
                   ),
-                ),
-              );
-            } else {
-              ref.read(hapticServiceProvider).medium();
-            }
-
-            ref.read(dashboardControllerProvider.notifier).toggleTask(task.id, nextState);
-            if (nextState) {
-              ScaffoldMessenger.of(context).clearSnackBars();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Row(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('✨', style: TextStyle(fontSize: 16)),
-                      const SizedBox(width: 8),
-                      Text('+5 Healing XP Earned (${task.completedVerb}!)'),
+                      const Icon(Icons.check, size: 12, color: Colors.green),
+                      const SizedBox(width: 4),
+                      Text(
+                        task.completedVerb,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green,
+                        ),
+                      ),
                     ],
                   ),
-                  duration: const Duration(seconds: 2),
-                  behavior: SnackBarBehavior.floating,
-                  width: 280,
-                  backgroundColor: Colors.teal,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              );
-            }
-          },
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            transitionBuilder: (child, animation) {
-              return ScaleTransition(
-                scale: animation,
-                child: FadeTransition(
-                  opacity: animation,
-                  child: child,
-                ),
-              );
-            },
-            child: isDone
-                ? Container(
-                    key: const ValueKey('done'),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withAlpha(25),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.green.withAlpha(80), width: 1.5),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.check, size: 12, color: Colors.green),
-                        const SizedBox(width: 4),
-                        Text(
-                          task.completedVerb,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : Container(
-                    key: const ValueKey('undone'),
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: theme.colorScheme.outline.withAlpha(100),
-                        width: 1.5,
-                      ),
+                )
+              : Container(
+                  key: const ValueKey('undone'),
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: theme.colorScheme.outline.withAlpha(100),
+                      width: 1.5,
                     ),
                   ),
-          ),
+                ),
         ),
       ),
     );
@@ -437,6 +436,7 @@ class DashboardScreen extends ConsumerWidget {
     });
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text(
           'Move On',
@@ -446,11 +446,15 @@ class DashboardScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Log Out',
-            onPressed: () => ref.read(dashboardControllerProvider.notifier).logout(),
+            onPressed: () {
+              ref.read(hapticServiceProvider).selection();
+              ref.read(dashboardControllerProvider.notifier).logout();
+            },
           ),
         ],
       ),
-      body: userAsync.when(
+      body: PremiumBackground(
+        child: userAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => Center(
           child: Text('An error occurred: $error'),
@@ -523,10 +527,6 @@ class DashboardScreen extends ConsumerWidget {
           final Color sosBg = isDark
               ? const Color(0xFF2C1E21) // deep dark warm brown/red
               : const Color(0xFFFFF5F3); // soft warm peach
-
-          final Color sosBorder = isDark
-              ? const Color(0xFF5C3F43) // dark warm red border
-              : const Color(0xFFF9DEDC); // light warm red border
 
           final Color sosTitle = isDark
               ? const Color(0xFFFFB4AB) // light warm red
@@ -623,39 +623,9 @@ class DashboardScreen extends ConsumerWidget {
                   ),
 
                   // 2. Hero Progress Ring & Recovery Card Container
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: theme.colorScheme.onSurface.withAlpha(isDark ? 8 : 4),
-                        width: 0.5,
-                      ),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: isDark
-                            ? const [
-                                Color(0xFF1E161C), // Deep Rose Charcoal
-                                Color(0xFF151016), // Deep Amethyst Black
-                                Color(0xFF0F0C10), // Midnight Obsidian
-                              ]
-                            : const [
-                                Color(0xFFFFFDFB), // Warm Ivory
-                                Color(0xFFFAF5FA), // Soft Lavender
-                                Color(0xFFF6EFF2), // Dusty Rose
-                              ],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(isDark ? 25 : 8),
-                          blurRadius: 40,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 36.0, horizontal: 24.0),
-                      child: Column(
+                  PremiumLayeredCard(
+                    padding: const EdgeInsets.symmetric(vertical: 36.0, horizontal: 24.0),
+                    child: Column(
                         children: [
                           _StreakProgressRing(
                             streak: streak,
@@ -827,29 +797,11 @@ class DashboardScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                  ),
                   const SizedBox(height: 24),
 
-                  // 3. Daily Mood Check-In Card (Stoic style selector)
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: theme.colorScheme.onSurface.withAlpha(15),
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(3),
-                          blurRadius: 24,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Column(
+                  PremiumLayeredCard(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
@@ -945,29 +897,11 @@ class DashboardScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                  ),
                   const SizedBox(height: 24),
 
-                  // 4. Daily Healing Goals Card (Polished task checklist)
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: theme.colorScheme.onSurface.withAlpha(15),
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(3),
-                          blurRadius: 24,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Column(
+                  PremiumLayeredCard(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
@@ -1097,30 +1031,18 @@ class DashboardScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                  ),
                   const SizedBox(height: 24),
 
                   // 5. Journal Notes Card (Write to Heal Card)
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: theme.colorScheme.onSurface.withAlpha(15),
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(3),
-                          blurRadius: 24,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
+                  PremiumLayeredCard(
+                    padding: EdgeInsets.zero,
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        onTap: () => ref.read(activeTabProvider.notifier).state = 1,
+                        onTap: () {
+                          ref.read(hapticServiceProvider).selection();
+                          ref.read(activeTabProvider.notifier).state = 1;
+                        },
                         borderRadius: BorderRadius.circular(28),
                         child: Padding(
                            padding: const EdgeInsets.all(20.0),
@@ -1175,29 +1097,13 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 24),
 
-                  // 6. SOS Safety Net Card (Emergency Sanctuary Card)
-                  Container(
-                    decoration: BoxDecoration(
-                      color: sosBg,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: sosBorder.withAlpha(80),
-                        width: 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(3),
-                          blurRadius: 24,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
+                  PremiumLayeredCard(
+                    customColor: sosBg,
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
                             children: [
                               Container(
                                 padding: const EdgeInsets.all(10),
@@ -1264,7 +1170,6 @@ class DashboardScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                  ),
 
                   // 7. Recent Moods Timeline
                   if (moodHistory.isNotEmpty) ...[
@@ -1377,8 +1282,9 @@ class DashboardScreen extends ConsumerWidget {
         );
         },
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 class _MoodOption extends StatelessWidget {
