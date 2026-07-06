@@ -37,7 +37,8 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
       }
     });
 
-    final int activeIndex = ref.watch(activeTabProvider);
+    final AppTab activeTab = ref.watch(activeTabProvider);
+    final int activeIndex = activeTab.index;
 
     final List<Widget> screens = const [
       DashboardScreen(),
@@ -56,7 +57,7 @@ class _MainLayoutState extends ConsumerState<MainLayout> {
         selectedIndex: activeIndex,
         onDestinationSelected: (int index) {
           ref.read(hapticServiceProvider).selection();
-          ref.read(activeTabProvider.notifier).state = index;
+          ref.read(activeTabProvider.notifier).state = AppTab.values[index];
         },
       ),
     );

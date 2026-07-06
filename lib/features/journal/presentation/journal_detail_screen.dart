@@ -45,7 +45,7 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen> {
       });
     } catch (_) {
       // Entry not found, exit screen
-      ref.read(activeTabProvider.notifier).state = 1;
+      ref.read(activeTabProvider.notifier).state = AppTab.journals;
       context.go('/');
     }
   }
@@ -80,7 +80,7 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen> {
 
     if (success) {
       ref.read(hapticServiceProvider).medium();
-      ref.read(activeTabProvider.notifier).state = 1;
+      ref.read(activeTabProvider.notifier).state = AppTab.journals;
       context.go('/');
     } else {
       final state = ref.read(journalControllerProvider);
@@ -130,7 +130,7 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen> {
     if (!mounted) return;
 
     if (success) {
-      ref.read(activeTabProvider.notifier).state = 1;
+      ref.read(activeTabProvider.notifier).state = AppTab.journals;
       context.go('/');
     } else {
       ScaffoldMessenger.of(context).showSnackBar(

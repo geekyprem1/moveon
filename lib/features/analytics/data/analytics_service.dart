@@ -110,4 +110,48 @@ class AnalyticsService {
       debugPrint('Analytics error: $e');
     }
   }
+
+  Future<void> logOnboardingStarted() async {
+    try {
+      await _analytics.logEvent(name: 'onboarding_started');
+    } catch (e) {
+      debugPrint('Analytics error: $e');
+    }
+  }
+
+  Future<void> logOnboardingStepCompleted(int step) async {
+    try {
+      await _analytics.logEvent(
+        name: 'onboarding_step_completed',
+        parameters: {'step': step},
+      );
+    } catch (e) {
+      debugPrint('Analytics error: $e');
+    }
+  }
+
+  Future<void> logOnboardingCompleted() async {
+    try {
+      await _analytics.logEvent(name: 'onboarding_completed');
+    } catch (e) {
+      debugPrint('Analytics error: $e');
+    }
+  }
+
+  Future<void> logOnboardingAbandoned({
+    required int currentStep,
+    required int timeSpentSeconds,
+  }) async {
+    try {
+      await _analytics.logEvent(
+        name: 'onboarding_abandoned',
+        parameters: {
+          'current_step': currentStep,
+          'time_spent_seconds': timeSpentSeconds,
+        },
+      );
+    } catch (e) {
+      debugPrint('Analytics error: $e');
+    }
+  }
 }

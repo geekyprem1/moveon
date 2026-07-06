@@ -9,6 +9,8 @@ import '../data/coach_repository.dart';
 import '../domain/coach_message.dart';
 import '../domain/coach_session.dart';
 import '../domain/coach_usage.dart';
+import '../../rie/presentation/providers/rie_providers.dart';
+import '../../rie/application/rie_coaching_strategy.dart';
 
 // Providers for data layer
 final coachRepositoryProvider = Provider<CoachRepository>((ref) {
@@ -151,10 +153,26 @@ class CoachController extends StateNotifier<AsyncValue<CoachState>> {
       final currentMood = moods.isNotEmpty ? moods.first.mood : "Okay";
 
       // Build context payload
+      // Include full RIE intelligence + stage-specific coaching strategy
+      final rieSnapshot = _ref.read(rieSnapshotProvider).value;
+
+      // Build stage-specific coaching strategy block
+      final stageStrategy = rieSnapshot != null
+          ? RIECoachingStrategy.buildStrategyBlock(
+              stage: rieSnapshot.recoveryStage.stage,
+              trend: rieSnapshot.healingScore.trend,
+              healingScore: rieSnapshot.healingScore.score,
+              stageExplanation: rieSnapshot.recoveryStage.explanation,
+            )
+          : '';
+
       final Map<String, dynamic> contextMap = {
         'daysNoContact': user.noContactStreak,
-        'recoveryStage': stage,
-        'recoveryScore': score.toInt(),
+        'recoveryStage': rieSnapshot?.recoveryStage.stage.name ?? stage,
+        'recoveryScore': rieSnapshot?.healingScore.score ?? score.toInt(),
+        'healingTrend': rieSnapshot?.healingScore.trend.name ?? 'stable',
+        'healingStageExplanation': rieSnapshot?.recoveryStage.explanation ?? '',
+        'stageCoachingStrategy': stageStrategy,
         'currentMood': currentMood,
         'longestStreak': user.longestStreak,
         'healingTasksCompleted': completedTasks,

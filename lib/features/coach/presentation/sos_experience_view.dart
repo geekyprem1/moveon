@@ -337,7 +337,7 @@ class _SosExperienceViewState extends ConsumerState<SosExperienceView> with Tick
         const SizedBox(height: 50),
         
         // Premium Breathing Orb
-        const HealingOrb(isMini: false, isTyping: false),
+        const HealingOrb(size: 120.0, isTyping: false, isSos: true),
         
         const SizedBox(height: 50),
         Text(

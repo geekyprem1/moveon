@@ -110,18 +110,6 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
     );
   }
 
-  String _getTimeBasedGreetingPrefix() {
-    final hour = DateTime.now().hour;
-    if (hour >= 5 && hour < 12) {
-      return "Good Morning";
-    } else if (hour >= 12 && hour < 17) {
-      return "Good Afternoon";
-    } else if (hour >= 17 && hour < 21) {
-      return "Good Evening";
-    } else {
-      return "Good Night";
-    }
-  }
 
   String _getQuoteForStage(String stage) {
     final dayOfYear = DateTime.now().difference(DateTime(DateTime.now().year, 1, 1)).inDays;
@@ -182,31 +170,6 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
     }
     
     return list[dayOfYear % list.length];
-  }
-
-  String _getDynamicGreeting(String name, String stage) {
-    final dayOfYear = DateTime.now().difference(DateTime(DateTime.now().year, 1, 1)).inDays;
-    final hour = DateTime.now().hour;
-    
-    final emotionalGreetings = [
-      "How are you feeling today, $name?",
-      "Let's get through today together.",
-      "You don't have to carry this alone, $name.",
-      "What's weighing on your heart right now?",
-      "Healing starts with honesty, $name.",
-      "Tell me what's hurting today.",
-      "I'm here. I'm listening."
-    ];
-    
-    if (hour >= 22 || hour < 5) {
-      return [
-        "Can't sleep, $name? What's on your mind?",
-        "Midnight thoughts can be heavy. Let's talk.",
-        "I'm here for you, even in the quiet hours."
-      ][dayOfYear % 3];
-    }
-    
-    return emotionalGreetings[dayOfYear % emotionalGreetings.length];
   }
 
   bool _isSosPhrase(String text) {
@@ -360,7 +323,6 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
         }
 
         final user = userAsync.value;
-        final userName = user?.name ?? "Prem";
         final streak = user?.noContactStreak ?? 0;
         
         // Calculate recovery stage based on streak and mood history
@@ -391,40 +353,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
               appBar: AppBar(
                 backgroundColor: Colors.transparent,
                 elevation: 0,
-                titleSpacing: 16,
-                title: Row(
-                  children: [
-                    // Shrink companion orb and place inside appbar when chatting is active
-                    if (messagesAsync.value != null && messagesAsync.value!.isNotEmpty) ...[
-                      HealingOrb(isMini: true, isTyping: state.isLoading),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "Break Coach",
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              color: theme.colorScheme.primary,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                          Text(
-                            "Your emotional AI companion",
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.secondary.withValues(alpha: 0.7),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                automaticallyImplyLeading: false,
                 actions: [
-                  // Remaining mindful sessions count pill
+                  // Remaining mindful moments pill
                   Container(
                     margin: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -442,7 +373,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
                       ),
                     ),
                     child: Text(
-                      "${state.messagesRemaining} mindful sessions left",
+                      "${state.messagesRemaining} mindful moments",
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
@@ -456,18 +387,17 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
               ),
               body: Column(
                 children: [
-                  // 1. Daily Reflection Card (if present and not completed)
-                  if (state.dailyReflectionQuestion.isNotEmpty && !state.isReflectionCompleted)
-                    _buildDailyReflectionCard(state, theme),
+                  // 1. Header Area with badges and minimized orb (if messages exist)
+                  _buildHeader(stage, streak, messagesAsync.value?.isNotEmpty ?? false, state, theme),
 
-                  // 2. Main Chat / Companion stream
+                  // 2. Main content area (Empty State with large orb or active Chat flow)
                   Expanded(
                     child: messagesAsync.when(
                       loading: () => const Center(child: CircularProgressIndicator()),
                       error: (err, _) => Center(child: Text("Error loading messages: $err")),
                       data: (messages) {
                         if (messages.isEmpty) {
-                          return _buildGuidedEmptyState(userName, stage, quote, streak, theme);
+                          return _buildEmptyState(quote, state, theme);
                         }
 
                         // Scroll to bottom on updates
@@ -484,10 +414,24 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
                             
                             final msg = messages[index];
                             final isUser = msg.role == 'user';
-                            return _AnimatedMessageBubble(
-                              message: msg,
-                              isUser: isUser,
-                              child: _buildMessageBubble(msg, theme),
+                            
+                            // Show inline reflection card only after the latest AI response when criteria match
+                            final isLastMessage = index == messages.length - 1;
+                            final shouldShowReflectionInline = isLastMessage && 
+                                !isUser && 
+                                _shouldShowReflection(messages, state);
+                            
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _AnimatedMessageBubble(
+                                  message: msg,
+                                  isUser: isUser,
+                                  child: _buildMessageBubble(msg, theme),
+                                ),
+                                if (shouldShowReflectionInline)
+                                  _buildInlineReflectionCard(state, theme),
+                              ],
                             );
                           },
                         );
@@ -499,8 +443,8 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
                   if (state.isLoading)
                     _buildTypingIndicator(theme),
 
-                  // 4. Custom Chat Input Panel
-                  _buildInputPanel(state, messagesAsync.value ?? [], theme),
+                  // 4. Custom Chat Input Area / horizontal scrollable chips
+                  _buildChatInputArea(state, messagesAsync.value ?? [], theme),
                 ],
               ),
             ),
@@ -510,22 +454,272 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
     );
   }
 
-  // Guided Empty State Redesign (Headspace/Calm visual representation)
-  Widget _buildGuidedEmptyState(
-    String name,
-    String stage,
-    String quote,
-    int streak,
-    ThemeData theme,
-  ) {
-    final timeGreeting = _getTimeBasedGreetingPrefix();
-    final greeting = _getDynamicGreeting(name, stage);
+  bool _shouldShowReflection(List<CoachMessage> messages, CoachState state) {
+    if (messages.isEmpty) return false;
+    if (state.isReflectionCompleted) return false;
 
+    // Find the latest user message in history
+    CoachMessage? lastUserMsg;
+    for (int i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role == 'user') {
+        lastUserMsg = messages[i];
+        break;
+      }
+    }
+
+    if (lastUserMsg == null) return false;
+
+    // Target frequency: 20-30% of conversations maximum.
+    // Using sessionId hashCode to select exactly 25% of sessions/conversations.
+    final sessionHash = lastUserMsg.sessionId.hashCode.abs();
+    if (sessionHash % 4 != 0) {
+      return false;
+    }
+
+    final text = lastUserMsg.content.toLowerCase();
+
+    // 1. "I Want To Text Them" or SOS session/interaction
+    final isSos = state.activeSession?.mode == 'SOS' || lastUserMsg.isSos;
+    if (isSos) return true;
+
+    // 2. "I Miss Them" prompt or containing keywords
+    if (text.contains("miss them") || text.contains("want to text")) {
+      return true;
+    }
+
+    // 3. High emotional intensity keywords
+    final emotionalKeywords = [
+      "lonely", "angry", "hurt", "pain", "crying", "sad",
+      "overthinking", "tears", "ache", "distress", "panic", "anxious"
+    ];
+    if (emotionalKeywords.any((keyword) => text.contains(keyword))) {
+      return true;
+    }
+
+    return false;
+  }
+
+  Widget _buildInlineReflectionCard(CoachState state, ThemeData theme) {
+    final isDark = theme.brightness == Brightness.dark;
+    final prompt = state.dailyReflectionQuestion.isNotEmpty
+        ? state.dailyReflectionQuestion
+        : "What emotion is underneath this feeling?";
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark
+            ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.2)
+            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.12),
+          width: 0.8,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.auto_stories_outlined,
+                size: 14,
+                color: theme.colorScheme.primary.withValues(alpha: 0.7),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                "Mindful Reflection",
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.primary.withValues(alpha: 0.7),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            prompt,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _reflectionController,
+            maxLines: 2,
+            style: theme.textTheme.bodyMedium,
+            decoration: InputDecoration(
+              hintText: "Reflect and write here...",
+              hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+              ),
+              filled: true,
+              fillColor: theme.colorScheme.surface.withValues(alpha: 0.5),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () {
+                final text = _reflectionController.text.trim();
+                if (text.isNotEmpty) {
+                  ref.read(coachControllerProvider.notifier).submitReflection(text);
+                  _reflectionController.clear();
+                  ref.read(hapticServiceProvider).success();
+                }
+              },
+              icon: const Icon(Icons.check_rounded, size: 14),
+              label: const Text(
+                "Save Reflection",
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: theme.colorScheme.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(String stage, int streak, bool hasMessages, CoachState state, ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+      child: Row(
+        children: [
+          if (hasMessages) ...[
+            HealingOrb(
+              size: 48.0,
+              isTyping: state.isLoading,
+              isSos: state.activeSession?.mode == 'SOS',
+            ),
+            const SizedBox(width: 12),
+          ],
+          Text(
+            "Break Coach",
+            style: (hasMessages ? theme.textTheme.titleLarge : theme.textTheme.headlineMedium)?.copyWith(
+              fontWeight: FontWeight.w900,
+              color: theme.colorScheme.primary,
+              letterSpacing: -0.8,
+            ),
+          ),
+          const Spacer(),
+          // Recovery Stage Badge
+          _buildBadge(
+            text: stage,
+            color: const Color(0xFFC76D8A),
+            compact: hasMessages,
+            theme: theme,
+          ),
+          const SizedBox(width: 8),
+          // Days of Space Badge
+          _buildBadge(
+            text: "$streak Days of Space",
+            color: theme.colorScheme.secondary,
+            compact: hasMessages,
+            theme: theme,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(String quote, CoachState state, ThemeData theme) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Spacer(),
+        // Animated breathing orb (large size: 120.0)
+        HealingOrb(
+          size: 120.0,
+          isTyping: state.isLoading,
+          isSos: state.activeSession?.mode == 'SOS',
+        ),
+        const SizedBox(height: 32),
+        // Calming sentence
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32.0),
+          child: Text(
+            quote,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+              height: 1.5,
+            ),
+          ),
+        ),
+        const Spacer(),
+        // Quick actions (centered Wrap)
+        _buildEmptyStateActions(theme),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _buildBadge({required String text, required Color color, bool compact = false, required ThemeData theme}) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10, vertical: compact ? 3 : 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: color.withValues(alpha: 0.15),
+          width: 0.8,
+        ),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: compact ? 9 : 10,
+          fontWeight: FontWeight.w800,
+          color: color,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyStateActions(ThemeData theme) {
+    return Center(
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: _buildQuickActionChips(theme, isEmptyState: true),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildQuickActionChips(ThemeData theme, {required bool isEmptyState}) {
     final chips = [
       {
-        'label': "💔 I Miss Them",
+        'label': "❤️ I Miss Them",
         'icon': Icons.favorite_border_rounded,
-        'prompt': "I miss them so much today, and it feels like the ache won't go away. How can I sit with this feeling without reaching out?"
+        'prompt': "I miss them so much today. It feels heavy. How do I process this ache without breaking no contact?"
       },
       {
         'label': "📱 I Want To Text Them",
@@ -535,101 +729,67 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
       {
         'label': "😔 Feeling Lonely",
         'icon': Icons.sentiment_dissatisfied_rounded,
-        'prompt': "I'm feeling incredibly lonely right now. The silence feels overwhelming. Can we talk about it?"
+        'prompt': "I'm feeling very lonely and the silence is loud. Can you help me walk through this moment?"
       },
       {
         'label': "😡 Feeling Angry",
         'icon': Icons.sentiment_very_dissatisfied_rounded,
-        'prompt': "I feel so angry about how things ended and how I was treated. How can I release this anger safely?"
+        'prompt': "I feel so angry about how things ended. How can I process and release this emotion safely?"
       },
       {
-        'label': "🧠 Help Me Stop Overthinking",
+        'label': "🧠 Overthinking",
         'icon': Icons.psychology_outlined,
-        'prompt': "I'm stuck in a loop overthinking everything that went wrong. How do I stop my mind from racing?"
+        'prompt': "My mind is racing and I keep replaying everything in my head. How can I stop overthinking?"
       },
       {
-        'label': "❤️ I Need Encouragement",
+        'label': "🌱 How Do I Move On?",
         'icon': Icons.volunteer_activism_outlined,
-        'prompt': "I feel discouraged and like I'm making no progress today. Could you share some words of comfort?"
+        'prompt': "I want to start moving forward but I feel stuck. What are some small steps I can take today to rebuild?"
       }
     ];
 
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Column(
-        children: [
-          // 1. Personalization Card
-          _PersonalizationCard(
-            name: name,
-            greetingPrefix: timeGreeting,
-            streak: streak,
-            stage: stage,
-            quote: quote,
-          ),
-          
-          const SizedBox(height: 32),
-          
-          // 2. Healing Breathing Orb
-          const HealingOrb(isMini: false, isTyping: false),
-          
-          const SizedBox(height: 20),
-          
-          Text(
-            "Feel your breath. I'm listening.",
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.secondary.withValues(alpha: 0.6),
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
+    return chips.map((chip) {
+      final isSos = chip['isSos'] == true;
+      return _AnimatedActionChip(
+        label: chip['label'] as String,
+        icon: chip['icon'] as IconData?,
+        isSos: isSos,
+        onPressed: () {
+          if (isSos) {
+            ref.read(hapticServiceProvider).medium();
+            ref.read(coachControllerProvider.notifier).startNewSession('SOS');
+          } else {
+            ref.read(hapticServiceProvider).selection();
+            final promptText = chip['prompt'] as String;
+            final currentMessages = ref.read(coachMessagesProvider).value ?? [];
+            _sendMessageDirectly(promptText, currentMessages);
+          }
+        },
+      );
+    }).toList();
+  }
+
+  Widget _buildChatInputArea(CoachState state, List<CoachMessage> history, ThemeData theme) {
+    final hasMessages = history.isNotEmpty;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hasMessages)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: _buildQuickActionChips(theme, isEmptyState: false)
+                  .map((widget) => Padding(
+                        padding: const EdgeInsets.only(right: 8.0),
+                        child: widget,
+                      ))
+                  .toList(),
             ),
           ),
-          
-          const SizedBox(height: 32),
-          
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0),
-            child: Text(
-              greeting,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: theme.colorScheme.primary,
-                letterSpacing: -0.5,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ),
-          
-          const SizedBox(height: 24),
-          
-          // 3. Spaced Quick Action Chips
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              alignment: WrapAlignment.center,
-              children: chips.map((chip) {
-                final isSos = chip['isSos'] == true;
-                return _AnimatedActionChip(
-                  label: chip['label'] as String,
-                  icon: chip['icon'] as IconData?,
-                  isSos: isSos,
-                  onPressed: () {
-                    if (isSos) {
-                      ref.read(hapticServiceProvider).medium();
-                      ref.read(coachControllerProvider.notifier).startNewSession('SOS');
-                    } else {
-                      ref.read(hapticServiceProvider).selection();
-                      final promptText = chip['prompt'] as String;
-                      _sendMessageDirectly(promptText, []);
-                    }
-                  },
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 32),
-        ],
-      ),
+        _buildInputPanel(state, history, theme),
+      ],
     );
   }
 
@@ -666,95 +826,6 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
               fontWeight: FontWeight.w600,
             ),
             textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Premium Daily Reflection Prompt Card
-  Widget _buildDailyReflectionCard(CoachState state, ThemeData theme) {
-    return PremiumLayeredCard(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.auto_stories_outlined, size: 18, color: Color(0xFFC76D8A)),
-              const SizedBox(width: 8),
-              Text(
-                "Daily Healing Reflection",
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            state.dailyReflectionQuestion,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            state.dailyReflectionPrompt,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.secondary.withValues(alpha: 0.8),
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _reflectionController,
-            maxLines: 2,
-            style: theme.textTheme.bodyMedium,
-            decoration: InputDecoration(
-              hintText: "Reflect and write here...",
-              filled: true,
-              fillColor: theme.colorScheme.surface.withValues(alpha: 0.65),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(
-                  color: theme.colorScheme.outline.withAlpha(30),
-                  width: 0.8,
-                ),
-              ),
-              contentPadding: const EdgeInsets.all(14),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerRight,
-            child: ElevatedButton.icon(
-              onPressed: () {
-                final text = _reflectionController.text.trim();
-                if (text.isNotEmpty) {
-                  ref.read(coachControllerProvider.notifier).submitReflection(text);
-                  _reflectionController.clear();
-                  ref.read(hapticServiceProvider).success();
-                }
-              },
-              icon: const Icon(Icons.check_rounded, size: 16),
-              label: const Text(
-                "Save Reflection",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              ),
-              style: ElevatedButton.styleFrom(
-                elevation: 0,
-                backgroundColor: const Color(0xFFC76D8A),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                ),
-              ),
-            ),
           ),
         ],
       ),
@@ -1203,94 +1274,6 @@ class _AnimatedActionChipState extends State<_AnimatedActionChip> {
   }
 }
 
-// Custom Premium Personalization Card
-class _PersonalizationCard extends StatelessWidget {
-  final String name;
-  final String greetingPrefix;
-  final int streak;
-  final String stage;
-  final String quote;
-
-  const _PersonalizationCard({
-    required this.name,
-    required this.greetingPrefix,
-    required this.streak,
-    required this.stage,
-    required this.quote,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return PremiumLayeredCard(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                "$greetingPrefix, $name",
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  color: const Color(0xFFC76D8A).withValues(alpha: 0.12),
-                ),
-                child: Text(
-                  "$streak days of choosing yourself",
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFFC76D8A),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  color: theme.colorScheme.secondary.withValues(alpha: 0.08),
-                ),
-                child: Text(
-                  "Recovery Stage: $stage",
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: theme.colorScheme.secondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            quote,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
-              fontStyle: FontStyle.italic,
-              height: 1.45,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 // Slide-up fade-in animation for message bubbles
 class _AnimatedMessageBubble extends StatelessWidget {

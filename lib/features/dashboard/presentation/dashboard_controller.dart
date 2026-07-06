@@ -3,6 +3,8 @@ import '../../../providers/providers.dart';
 import '../../mood/domain/mood_entry.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../../utils/date_formatter.dart';
+import '../../rie/application/rie_service.dart';
+import '../../rie/presentation/providers/rie_providers.dart';
 
 class DashboardController extends StateNotifier<AsyncValue<void>> {
   final Ref _ref;
@@ -28,6 +30,9 @@ class DashboardController extends StateNotifier<AsyncValue<void>> {
 
       // Log Analytics Event
       _ref.read(analyticsServiceProvider).logMoodCheckIn(moodName);
+
+      // Trigger RIE recalculation
+      _ref.read(rieServiceProvider).maybeRecalculate(user.uid, RIETrigger.moodLogged);
 
       state = const AsyncValue.data(null);
     } catch (e, st) {
@@ -56,6 +61,8 @@ class DashboardController extends StateNotifier<AsyncValue<void>> {
       // Log Analytics Event if task completed
       if (completed) {
         _ref.read(analyticsServiceProvider).logTaskCompleted(taskId);
+        // Trigger RIE recalculation
+        _ref.read(rieServiceProvider).maybeRecalculate(user.uid, RIETrigger.ritualCompleted);
       }
     } catch (_) {
       // Fail silently for task toggling (optimistic UX)
@@ -74,6 +81,10 @@ class DashboardController extends StateNotifier<AsyncValue<void>> {
       );
       final authRepo = _ref.read(authRepositoryProvider);
       await authRepo.updateUser(updatedUser);
+
+      // Trigger RIE recalculation on streak reset
+      _ref.read(rieServiceProvider).maybeRecalculate(user.uid, RIETrigger.streakChanged);
+
       state = const AsyncValue.data(null);
     } catch (e, st) {
       state = AsyncValue.error(e, st);

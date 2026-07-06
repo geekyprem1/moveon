@@ -2,13 +2,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class HealingOrb extends StatefulWidget {
-  final bool isMini;
+  final double size;
   final bool isTyping;
+  final bool isSos;
 
   const HealingOrb({
     super.key,
-    this.isMini = false,
+    required this.size,
     this.isTyping = false,
+    this.isSos = false,
   });
 
   @override
@@ -88,15 +90,75 @@ class _HealingOrbState extends State<HealingOrb> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final size = widget.isMini ? 40.0 : 160.0;
+    final size = widget.size;
+    final isMini = size < 60.0;
     
     return AnimatedBuilder(
       animation: Listenable.merge([_breathingController, _morphController]),
       builder: (context, child) {
         // Subtle translation offset to make it "float" bobbing up and down
-        final floatOffset = math.sin(_morphController.value * 2 * math.pi) * (widget.isMini ? 2.0 : 8.0);
+        final floatOffset = math.sin(_morphController.value * 2 * math.pi) * (isMini ? 2.0 : 8.0);
         // Breathing scale factor driven by Calm-inspired phases
         final scale = _breathingScale;
+
+        // Determine colors and glows based on state
+        final Color primaryColor;
+        final Color secondaryColor;
+        final Color accentColor;
+        final List<BoxShadow> glowShadows;
+
+        if (widget.isSos) {
+          // SOS Mode: Warm protective glow
+          primaryColor = const Color(0xFFE07A5F);
+          secondaryColor = const Color(0xFFF4A261);
+          accentColor = const Color(0xFFFDF0ED);
+          glowShadows = [
+            BoxShadow(
+              color: const Color(0xFFE07A5F).withValues(alpha: isMini ? 0.35 : 0.5),
+              blurRadius: isMini ? 16 : 55,
+              spreadRadius: isMini ? 4 : 15,
+            ),
+            BoxShadow(
+              color: const Color(0xFFF4A261).withValues(alpha: isMini ? 0.2 : 0.3),
+              blurRadius: isMini ? 10 : 35,
+              spreadRadius: isMini ? 1 : 8,
+            ),
+          ];
+        } else if (widget.isTyping) {
+          // AI Responding: slightly brighter pulse
+          primaryColor = const Color(0xFFD682A0);
+          secondaryColor = const Color(0xFFC582D2);
+          accentColor = const Color(0xFFFFF0F5);
+          glowShadows = [
+            BoxShadow(
+              color: const Color(0xFFC76D8A).withValues(alpha: isMini ? 0.4 : 0.55),
+              blurRadius: isMini ? 14 : 50,
+              spreadRadius: isMini ? 3 : 12,
+            ),
+            BoxShadow(
+              color: const Color(0xFFBA68C8).withValues(alpha: isMini ? 0.25 : 0.35),
+              blurRadius: isMini ? 10 : 32,
+              spreadRadius: isMini ? 1 : 6,
+            ),
+          ];
+        } else {
+          // Idle: standard slow breathing pulse
+          primaryColor = const Color(0xFFC76D8A);
+          secondaryColor = const Color(0xFFBA68C8);
+          accentColor = const Color(0xFFFFE4E1);
+          glowShadows = [
+            BoxShadow(
+              color: const Color(0xFFC76D8A).withValues(alpha: isMini ? 0.25 : 0.35),
+              blurRadius: isMini ? 12 : 45,
+              spreadRadius: isMini ? 2 : 10,
+            ),
+            BoxShadow(
+              color: const Color(0xFFBA68C8).withValues(alpha: isMini ? 0.15 : 0.25),
+              blurRadius: isMini ? 8 : 30,
+              spreadRadius: isMini ? 0 : 5,
+            ),
+          ];
+        }
 
         return Transform.translate(
           offset: Offset(0, floatOffset),
@@ -114,18 +176,7 @@ class _HealingOrbState extends State<HealingOrb> with TickerProviderStateMixin {
                     height: size * 0.9,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFC76D8A).withValues(alpha: widget.isMini ? 0.3 : 0.4),
-                          blurRadius: widget.isMini ? 12 : 45,
-                          spreadRadius: widget.isMini ? 2 : 10,
-                        ),
-                        BoxShadow(
-                          color: const Color(0xFFBA68C8).withValues(alpha: widget.isMini ? 0.15 : 0.25),
-                          blurRadius: widget.isMini ? 8 : 30,
-                          spreadRadius: widget.isMini ? 0 : 5,
-                        ),
-                      ],
+                      boxShadow: glowShadows,
                     ),
                   ),
                   
@@ -134,15 +185,15 @@ class _HealingOrbState extends State<HealingOrb> with TickerProviderStateMixin {
                     size: Size(size, size),
                     painter: OrbPainter(
                       morphValue: _morphController.value,
-                      primaryColor: const Color(0xFFC76D8A),
-                      secondaryColor: const Color(0xFFBA68C8),
-                      accentColor: const Color(0xFFFFE4E1),
-                      isMini: widget.isMini,
+                      primaryColor: primaryColor,
+                      secondaryColor: secondaryColor,
+                      accentColor: accentColor,
+                      isMini: isMini,
                     ),
                   ),
 
                   // Layer 3: Breathing Text Overlay (only for full-size orb)
-                  if (!widget.isMini)
+                  if (!isMini)
                     Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

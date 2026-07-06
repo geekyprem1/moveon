@@ -101,7 +101,7 @@ class _AchievementShareSheetState extends State<AchievementShareSheet> {
                     child: AspectRatio(
                       aspectRatio: 1.0, // Square social card
                       child: Container(
-                        padding: const EdgeInsets.all(24.0),
+                        padding: const EdgeInsets.all(18.0),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: [
@@ -128,7 +128,7 @@ class _AchievementShareSheetState extends State<AchievementShareSheet> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(20),
+                              padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.95),
                                 shape: BoxShape.circle,
@@ -142,20 +142,20 @@ class _AchievementShareSheetState extends State<AchievementShareSheet> {
                               ),
                               child: Text(
                                 widget.badge.emoji,
-                                style: const TextStyle(fontSize: 54),
+                                style: const TextStyle(fontSize: 48),
                               ),
                             ),
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 12),
                             Text(
-                              widget.badge.title,
-                              style: theme.textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.primary,
-                                letterSpacing: 1.0,
-                              ),
-                              textAlign: TextAlign.center,
+                                widget.badge.title,
+                                style: theme.textTheme.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.colorScheme.primary,
+                                  letterSpacing: 1.0,
+                                ),
+                                textAlign: TextAlign.center,
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 6),
                             Text(
                               'MILESTONE UNLOCKED',
                               style: theme.textTheme.labelSmall?.copyWith(
@@ -165,30 +165,30 @@ class _AchievementShareSheetState extends State<AchievementShareSheet> {
                               ),
                               textAlign: TextAlign.center,
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 16),
                             const Padding(
                               padding: EdgeInsets.symmetric(horizontal: 16.0),
                               child: Text(
                                 '"One day at a time, I am reclaiming my peace."',
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: 13,
                                   fontStyle: FontStyle.italic,
                                   fontWeight: FontWeight.w500,
                                 ),
                                 textAlign: TextAlign.center,
                               ),
                             ),
-                            const SizedBox(height: 28),
+                            const SizedBox(height: 16),
                             // Tiny Branding Label
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Text('🕊️', style: TextStyle(fontSize: 14)),
+                                const Text('🕊️', style: TextStyle(fontSize: 12)),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Move On • Breakup Recovery',
                                   style: theme.textTheme.labelSmall?.copyWith(
-                                    fontSize: 10,
+                                    fontSize: 9,
                                     fontWeight: FontWeight.bold,
                                     color: theme.colorScheme.secondary,
                                   ),

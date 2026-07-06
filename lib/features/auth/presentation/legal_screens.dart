@@ -1,9 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class LegalScreens {
   LegalScreens._();
 
-  static void showPrivacyPolicy(BuildContext context) {
+  static Future<void> showPrivacyPolicy(BuildContext context) async {
+    final url = Uri.parse('https://moveon.app/privacy');
+    try {
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+        return;
+      }
+    } catch (_) {}
+
+    if (!context.mounted) return;
+
     showDialog(
       context: context,
       builder: (context) {
@@ -37,7 +48,17 @@ class LegalScreens {
     );
   }
 
-  static void showTermsOfService(BuildContext context) {
+  static Future<void> showTermsOfService(BuildContext context) async {
+    final url = Uri.parse('https://moveon.app/terms');
+    try {
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+        return;
+      }
+    } catch (_) {}
+
+    if (!context.mounted) return;
+
     showDialog(
       context: context,
       builder: (context) {

@@ -16,6 +16,11 @@ import 'dashboard_controller.dart';
 import '../../../utils/haptic_service.dart';
 import 'celebration_overlay.dart';
 import '../../../theme/premium_theme_helper.dart';
+import '../../rie/presentation/providers/rie_providers.dart';
+import '../../rie/presentation/widgets/rie_dashboard_card.dart';
+import '../../rie/domain/models/recovery_stage.dart';
+import '../../rie/domain/models/rie_snapshot.dart';
+import '../../rie/domain/models/healing_score.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -611,13 +616,8 @@ class DashboardScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          HealingMessages.getMessageOfTheDay(),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.secondary.withAlpha(204),
-                            letterSpacing: 0.1,
-                          ),
-                        ),
+                        // RIE-powered dynamic message (falls back to static)
+                        _RIEDynamicMessage(fallback: HealingMessages.getMessageOfTheDay()),
                       ],
                     ),
                   ),
@@ -799,6 +799,14 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                   const SizedBox(height: 24),
 
+                  // \u2500\u2500 3. Recovery Intelligence Engine Card \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+                  Builder(builder: (ctx) {
+                    ref.watch(rieAutoTriggerProvider);
+                    return const RIEDashboardCard();
+                  }),
+                  const SizedBox(height: 24),
+
+                  // \u2500\u2500 4. Mood Check-in Card \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
                   PremiumLayeredCard(
                     padding: const EdgeInsets.all(24.0),
                     child: Column(
@@ -1041,7 +1049,7 @@ class DashboardScreen extends ConsumerWidget {
                       child: InkWell(
                         onTap: () {
                           ref.read(hapticServiceProvider).selection();
-                          ref.read(activeTabProvider.notifier).state = 1;
+                          ref.read(activeTabProvider.notifier).state = AppTab.journals;
                         },
                         borderRadius: BorderRadius.circular(28),
                         child: Padding(
@@ -1804,3 +1812,66 @@ class _PeaceIndexPill extends StatelessWidget {
     );
   }
 }
+
+/// RIE-powered dynamic greeting message.
+/// Shows stage + trend aware text when snapshot is available.
+/// Falls back to static message if no RIE data yet.
+class _RIEDynamicMessage extends ConsumerWidget {
+  final String fallback;
+  const _RIEDynamicMessage({required this.fallback});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final snapshotAsync = ref.watch(rieSnapshotProvider);
+
+    final snapshot = snapshotAsync.value;
+    final message = snapshot != null
+        ? _getDynamicMessage(snapshot)
+        : fallback;
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 400),
+      child: Text(
+        message,
+        key: ValueKey(message),
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.secondary.withAlpha(204),
+          letterSpacing: 0.1,
+        ),
+      ),
+    );
+  }
+
+  String _getDynamicMessage(RIESnapshot snapshot) {
+    final stage = snapshot.recoveryStage.stage;
+    final trend = snapshot.healingScore.trend;
+    final score = snapshot.healingScore.score;
+    final delta = snapshot.healingScore.weeklyDelta;
+
+    // Stage + trend specific messages
+    if (trend == HealingTrend.improving && delta >= 5) {
+      return 'Your healing is accelerating. Something is working. Keep going.';
+    }
+    if (trend == HealingTrend.declining) {
+      return 'Hard moments are part of healing. Be gentle with yourself today.';
+    }
+
+    switch (stage) {
+      case RecoveryStage.shock:
+        return 'What you feel is valid. You do not have to rush this process.';
+      case RecoveryStage.withdrawal:
+        return 'One more day. That urge will pass. You are stronger than it.';
+      case RecoveryStage.rumination:
+        if (score >= 40) return 'Your reflection is turning into wisdom. Keep writing.';
+        return 'Your mind is processing. This too shall pass.';
+      case RecoveryStage.acceptance:
+        return 'You are stepping into a calmer chapter. Can you feel it?';
+      case RecoveryStage.rebuilding:
+        return 'You are reclaiming who you are. Every day you build more.';
+      case RecoveryStage.freedom:
+        return 'You did it. This peace you feel — you earned every bit of it.';
+    }
+  }
+}
+

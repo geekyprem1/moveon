@@ -45,6 +45,19 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
       state = AsyncValue.error(e, st);
     }
   }
+
+  Future<bool> sendPasswordReset(String email) async {
+    state = const AsyncValue.loading();
+    try {
+      final authRepo = _ref.read(authRepositoryProvider);
+      await authRepo.sendPasswordResetEmail(email);
+      state = const AsyncValue.data(null);
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
 }
 
 final authControllerProvider = StateNotifierProvider<AuthController, AsyncValue<void>>((ref) {

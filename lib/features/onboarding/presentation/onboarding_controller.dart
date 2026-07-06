@@ -37,6 +37,9 @@ class OnboardingController extends StateNotifier<AsyncValue<void>> {
       await notificationService.requestPermissions();
       await notificationService.scheduleDailyReminders();
 
+      // Log onboarding completed
+      await _ref.read(analyticsServiceProvider).logOnboardingCompleted();
+
       state = const AsyncValue.data(null);
       return true;
     } catch (e, st) {

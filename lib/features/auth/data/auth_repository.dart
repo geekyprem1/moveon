@@ -82,6 +82,11 @@ class AuthRepository {
     await _firebaseAuth.signOut();
   }
 
+  /// Send Password Reset Email
+  Future<void> sendPasswordResetEmail(String email) async {
+    await _firebaseAuth.sendPasswordResetEmail(email: email.trim());
+  }
+
   /// Update last active timestamp
   Future<void> updateUserActiveTimestamp(String uid) async {
     try {

@@ -62,7 +62,7 @@ final tasksRepositoryProvider = Provider<TasksRepository>((ref) {
 });
 
 final notificationServiceProvider = Provider<NotificationService>((ref) {
-  return NotificationService();
+  return NotificationService(ref);
 });
 
 final analyticsServiceProvider = Provider<AnalyticsService>((ref) {
@@ -184,6 +184,8 @@ final sosCompletionsProvider = StreamProvider<List<SosCompletion>>((ref) {
   return repo.watchSosCompletions(appUser.uid);
 });
 
-final activeTabProvider = StateProvider<int>((ref) {
-  return 0; // Default to Dashboard (index 0)
+enum AppTab { dashboard, journals, coach, letters, insights }
+
+final activeTabProvider = StateProvider<AppTab>((ref) {
+  return AppTab.dashboard; // Default to Dashboard
 });

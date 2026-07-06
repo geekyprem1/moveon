@@ -18,6 +18,7 @@ import '../../auth/presentation/referral_system_dialog.dart';
 import '../../auth/presentation/legal_screens.dart';
 import '../../dashboard/presentation/feedback_dialog.dart';
 import '../data/achievement_service.dart';
+import '../../rie/presentation/widgets/rie_analytics_section.dart';
 import 'mood_chart.dart';
 import 'recovery_timeline.dart';
 import 'craving_heatmap.dart';
@@ -109,6 +110,9 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // ── RIE Intelligence Section (top of analytics)
+                  const RIEAnalyticsSection(),
+
                   // User Header Info Container
                   PremiumLayeredCard(
                     padding: const EdgeInsets.all(20.0),

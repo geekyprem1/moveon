@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../theme/premium_theme_helper.dart';
+import '../../../providers/providers.dart';
 import 'onboarding_controller.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -15,6 +16,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _pageController = PageController();
   final _formKeyStep2 = GlobalKey<FormState>();
 
+  final DateTime _enterTime = DateTime.now();
+  bool _isCompleted = false;
   int _currentPage = 0;
   final _nameController = TextEditingController();
   DateTime _breakupDate = DateTime.now().subtract(const Duration(days: 1));
@@ -33,7 +36,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(analyticsServiceProvider).logOnboardingStarted();
+    });
+  }
+
+  @override
   void dispose() {
+    if (!_isCompleted) {
+      final timeSpent = DateTime.now().difference(_enterTime).inSeconds;
+      ref.read(analyticsServiceProvider).logOnboardingAbandoned(
+        currentStep: _currentPage + 1,
+        timeSpentSeconds: timeSpent,
+      );
+    }
     _pageController.dispose();
     _nameController.dispose();
     _yearsController.dispose();
@@ -90,6 +108,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       }
     }
 
+    ref.read(analyticsServiceProvider).logOnboardingStepCompleted(_currentPage + 1);
     _pageController.nextPage(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeInOut,
@@ -119,7 +138,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
     if (!mounted) return;
 
-    if (!success) {
+    if (success) {
+      setState(() {
+        _isCompleted = true;
+      });
+    } else {
       final errorState = ref.read(onboardingControllerProvider);
       String errorMessage = 'Failed to save onboarding info. Please try again.';
       if (errorState is AsyncError) {
