@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'app.dart';
+import 'firebase_options.dart';
 import 'features/journal/data/journal_repository.dart';
 import 'providers/providers.dart';
 
@@ -22,8 +23,10 @@ void main() async {
 
   // 2. Initialize Firebase (Gracefully catches if not configured yet)
   try {
-    await Firebase.initializeApp();
-    
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+
     // Pass all uncaught "fatal" errors from the framework to Crashlytics
     FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
     
