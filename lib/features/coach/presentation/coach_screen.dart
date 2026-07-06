@@ -661,9 +661,10 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
           ),
         ),
         const Spacer(),
-        // Quick actions (centered Wrap)
-        _buildEmptyStateActions(theme),
-        const SizedBox(height: 24),
+        // Quick actions (centered Wrap) — Flexible so it scrolls internally
+        // instead of overflowing on shorter screens.
+        Flexible(child: _buildEmptyStateActions(theme)),
+        const SizedBox(height: 12),
       ],
     );
   }
