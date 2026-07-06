@@ -50,7 +50,7 @@ class _ProfileStatsScreenState extends ConsumerState<ProfileStatsScreen> {
         (user.email == 'geekyprem1@gmail.com' || user.email == 'geekyprem4@gmail.com');
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text(
           'My Healing Path',

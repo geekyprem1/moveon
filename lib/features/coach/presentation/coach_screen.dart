@@ -636,36 +636,48 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
   }
 
   Widget _buildEmptyState(String quote, CoachState state, ThemeData theme) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Spacer(),
-        // Animated breathing orb (large size: 120.0)
-        HealingOrb(
-          size: 120.0,
-          isTyping: state.isLoading,
-          isSos: state.activeSession?.mode == 'SOS',
-        ),
-        const SizedBox(height: 32),
-        // Calming sentence
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32.0),
-          child: Text(
-            quote,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-              height: 1.5,
+    // Scroll-safe: content is centered when it fits, and the whole area
+    // (orb + quote + all quick-action chips) scrolls as one unit on shorter
+    // screens so nothing gets clipped behind the input bar.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(height: 16),
+                // Animated breathing orb (large size: 120.0)
+                HealingOrb(
+                  size: 120.0,
+                  isTyping: state.isLoading,
+                  isSos: state.activeSession?.mode == 'SOS',
+                ),
+                const SizedBox(height: 28),
+                // Calming sentence
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                  child: Text(
+                    quote,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                // Quick actions (centered Wrap)
+                _buildEmptyStateActions(theme),
+                const SizedBox(height: 16),
+              ],
             ),
           ),
-        ),
-        const Spacer(),
-        // Quick actions (centered Wrap) — Flexible so it scrolls internally
-        // instead of overflowing on shorter screens.
-        Flexible(child: _buildEmptyStateActions(theme)),
-        const SizedBox(height: 12),
-      ],
+        );
+      },
     );
   }
 
@@ -693,24 +705,14 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
   }
 
   Widget _buildEmptyStateActions(ThemeData theme) {
-    return Center(
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                alignment: WrapAlignment.center,
-                children: _buildQuickActionChips(theme, isEmptyState: true),
-              ),
-            ),
-          ],
-        ),
+    // Just the chip cloud; the parent (_buildEmptyState) owns the scrolling.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        alignment: WrapAlignment.center,
+        children: _buildQuickActionChips(theme, isEmptyState: true),
       ),
     );
   }

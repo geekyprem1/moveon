@@ -148,7 +148,8 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen> {
     final isLoading = controllerState.isLoading;
     final theme = Theme.of(context);
 
-    return Scaffold(
+    return PremiumBackground(
+      child: Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(
@@ -176,8 +177,7 @@ class _JournalDetailScreenState extends ConsumerState<JournalDetailScreen> {
           ),
         ],
       ),
-      body: PremiumBackground(
-        child: SafeArea(
+      body: SafeArea(
           child: isLoading
               ? const Center(child: CircularProgressIndicator())
               : Padding(

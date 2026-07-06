@@ -284,7 +284,7 @@ class _LetterComposeScreenState extends ConsumerState<LetterComposeScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(widget.letterId == null ? 'Write an Echo' : 'Edit Echo'),
         actions: [

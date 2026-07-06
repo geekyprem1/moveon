@@ -32,7 +32,7 @@ class _JournalListScreenState extends ConsumerState<JournalListScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text(
           'Journal Notes',
