@@ -266,6 +266,18 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
     final coachStateAsync = ref.watch(coachControllerProvider);
     final messagesAsync = ref.watch(coachMessagesProvider);
     final userAsync = ref.watch(appUserProvider);
+    final authAsync = ref.watch(authStateProvider);
+
+    // If coach failed because profile wasn't ready yet, auto-recover once user arrives.
+    ref.listen(appUserProvider, (previous, next) {
+      final becameAvailable =
+          next.value != null && (previous?.value == null);
+      if (!becameAvailable) return;
+      final coach = ref.read(coachControllerProvider);
+      if (coach.hasError || !coach.hasValue) {
+        ref.read(coachControllerProvider.notifier).retry();
+      }
+    });
 
     // Listen for error messages (specifically daily limits)
     ref.listen(coachControllerProvider, (previous, next) {
@@ -293,25 +305,56 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
       });
     });
 
+    // Auth / profile still settling — never flash a scary error on first open.
+    final bool authStillLoading = authAsync.isLoading || userAsync.isLoading;
+    final bool signedInButProfilePending =
+        authAsync.value != null && userAsync.value == null && !userAsync.hasError;
+
+    if (authStillLoading || signedInButProfilePending) {
+      if (coachStateAsync.hasError || coachStateAsync.isLoading || !coachStateAsync.hasValue) {
+        return const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        );
+      }
+    }
+
     return coachStateAsync.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (error, stack) => Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline_rounded, size: 48, color: Colors.grey),
-              const SizedBox(height: 16),
-              Text("Failed to initialize Break Coach: $error"),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => ref.refresh(coachControllerProvider),
-                child: const Text("Retry"),
+      error: (error, stack) {
+        // Soft-loading while signed-in profile catches up (first install race).
+        if (authAsync.value != null && userAsync.value == null) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline_rounded, size: 48, color: Colors.grey),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Break Coach needs a moment to load.\nPull retry if this stays.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () =>
+                        ref.read(coachControllerProvider.notifier).retry(),
+                    child: const Text('Retry'),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
       data: (state) {
         // If active session is in SOS mode, display the full screen SOS view
         if (state.activeSession?.mode == 'SOS') {
@@ -394,7 +437,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> with TickerProviderSt
                   Expanded(
                     child: messagesAsync.when(
                       loading: () => const Center(child: CircularProgressIndicator()),
-                      error: (err, _) => Center(child: Text("Error loading messages: $err")),
+                      // Don't show raw Firestore errors — fall back to empty coach UI
+                      // (rules/index races on first open should not brick the tab).
+                      error: (err, _) => _buildEmptyState(quote, state, theme),
                       data: (messages) {
                         if (messages.isEmpty) {
                           return _buildEmptyState(quote, state, theme);

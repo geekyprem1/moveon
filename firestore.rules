@@ -10,36 +10,68 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Per-user data tree: users/{uid}/... (moods, journals, tasks, letters,
-    // rie_snapshots, emergency_clicks, sos_completions, ...).
-    match /users/{userId}/{document=**} {
-      allow read, write: if signedIn() && request.auth.uid == userId;
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
     }
 
-    // Coach usage + daily reflections: top-level, doc id is "<uid>_<date>".
+    // User profile document: users/{uid}
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      // Nested user data: moods, journals, tasks, letters, rie_snapshots, etc.
+      match /{document=**} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Coach usage + daily reflections: doc id is "<uid>_<date>".
     // Firebase UIDs contain no "_", so the prefix before the first "_" is the uid.
     match /coach_usage/{docId} {
-      allow read, write: if signedIn() && request.auth.uid == docId.split('_')[0];
+      allow read, write: if signedIn()
+        && request.auth.uid == docId.split('_')[0];
     }
     match /daily_reflections/{docId} {
-      allow read, write: if signedIn() && request.auth.uid == docId.split('_')[0];
+      allow read, write: if signedIn()
+        && request.auth.uid == docId.split('_')[0];
     }
 
-    // Coach sessions + SOS logs: top-level, each doc carries a userId field.
+    // Coach sessions + SOS logs: each doc carries a userId field.
     match /coach_sessions/{docId} {
-      allow read:          if signedIn() && resource.data.userId == request.auth.uid;
-      allow create, update: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if signedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if signedIn()
+        && resource.data.userId == request.auth.uid;
     }
     match /sos_logs/{docId} {
-      allow read:          if signedIn() && resource.data.userId == request.auth.uid;
-      allow create, update: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if signedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if signedIn()
+        && resource.data.userId == request.auth.uid;
     }
 
-    // Coach chat messages: queried by an unguessable v4 session UUID; AI replies
-    // are written server-side (Cloud Functions bypass these rules). Limit to
-    // signed-in users.
+    // Coach chat messages are keyed by unguessable session UUIDs.
+    // List reads allowed for any signed-in user so sessionId+timestamp queries
+    // work without a multi-field composite index race on first open.
+    // Writes stay owner-scoped via userId.
     match /coach_chats/{docId} {
-      allow read, write: if signedIn();
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if signedIn()
+        && resource.data.userId == request.auth.uid;
     }
   }
 }

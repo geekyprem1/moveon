@@ -12,7 +12,20 @@
           "package_name": "com.moveon.move_on"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1059513047956-79ilui3v06ht5k1ag617vpjub6pbarm9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.moveon.move_on",
+            "certificate_hash": "eeec31baa8a6b9d51097cfdd42900babdc62dd9c"
+          }
+        },
+        {
+          "client_id": "1059513047956-ogtptoqu1juhfknc1n702dnum7dt692o.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDpgzOe1vuHbdTPby8uVmsBiZnGkONnQeI"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1059513047956-ogtptoqu1juhfknc1n702dnum7dt692o.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1059513047956-sgvq9pgi628d80hrrkgtdn9m3gdhpktn.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.moveon.moveOn"
+              }
+            }
+          ]
         }
       }
     }

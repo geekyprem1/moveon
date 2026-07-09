@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/foundation.dart';
+import '../../auth/domain/app_user.dart';
 import '../../../providers/providers.dart';
 import '../../../utils/haptic_service.dart';
 import '../../../utils/recovery_calculator.dart';
@@ -75,46 +76,109 @@ class CoachController extends StateNotifier<AsyncValue<CoachState>> {
     _init();
   }
 
+  /// Re-run initialization (e.g. after auth/profile becomes available).
+  Future<void> retry() => _init();
+
+  /// Wait for Firebase Auth + Firestore profile.
+  ///
+  /// Cold start / first install race: [appUserProvider] can emit `null` once
+  /// while auth or the user document is still loading. Treating that as a hard
+  /// error showed "User not logged in" until the user tapped Retry.
+  Future<AppUser?> _resolveUser() async {
+    final cached = _ref.read(appUserProvider).value;
+    if (cached != null) return cached;
+
+    // Wait until auth stream settles (null = truly signed out).
+    try {
+      final authUser = await _ref
+          .read(authStateProvider.future)
+          .timeout(const Duration(seconds: 12));
+      if (authUser == null) return null;
+    } catch (_) {
+      final authUser = _ref.read(authStateProvider).value;
+      if (authUser == null) return null;
+    }
+
+    final authUid = _ref.read(authStateProvider).value?.uid;
+    if (authUid == null) return null;
+
+    final authRepo = _ref.read(authRepositoryProvider);
+
+    // Poll provider + direct Firestore fetch — covers first-install profile lag.
+    for (var attempt = 0; attempt < 24; attempt++) {
+      final fromProvider = _ref.read(appUserProvider).value;
+      if (fromProvider != null) return fromProvider;
+
+      final fromFetch = await authRepo.getAppUser(authUid);
+      if (fromFetch != null) return fromFetch;
+
+      await Future<void>.delayed(Duration(milliseconds: 150 + (attempt * 40)));
+    }
+
+    return _ref.read(appUserProvider).value ??
+        await authRepo.getAppUser(authUid);
+  }
+
   Future<void> _init() async {
     state = const AsyncValue.loading();
     try {
-      final user = await _ref.read(appUserProvider.future);
+      final user = await _resolveUser();
       if (user == null) {
-        state = AsyncValue.error('User not logged in', StackTrace.current);
+        // Only error if still not signed in after waiting.
+        final stillAuth = _ref.read(authStateProvider).value;
+        if (stillAuth == null) {
+          state = AsyncValue.error('User not logged in', StackTrace.current);
+        } else {
+          // Auth ok but profile not ready — keep loading and try once more shortly.
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          final retryUser = await _resolveUser();
+          if (retryUser == null) {
+            state = AsyncValue.error(
+              'Profile is still loading. Please try again.',
+              StackTrace.current,
+            );
+            return;
+          }
+          await _loadCoachForUser(retryUser);
+        }
         return;
       }
 
-      final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
-      final usage = await _repository.getUsage(user.uid, todayStr);
-      final int remaining = usage != null ? (20 - usage.messagesToday) : 20;
-
-      // Start a default talk session
-      final session = await _repository.createSession(user.uid, 'TALK');
-
-      // Load daily reflection
-      final moods = _ref.read(moodHistoryProvider).value ?? [];
-      final score = RecoveryCalculator.calculateTotalScore(
-        streakDays: user.noContactStreak,
-        recentMoods: moods,
-      );
-      final stage = RecoveryCalculator.getStage(score);
-      final reflection = await _repository.getOrCreateDailyReflectionPrompt(
-        user.uid,
-        todayStr,
-        stage,
-        user.noContactStreak,
-      );
-
-      state = AsyncValue.data(CoachState(
-        activeSession: session,
-        messagesRemaining: remaining,
-        dailyReflectionQuestion: reflection['question'] ?? '',
-        dailyReflectionPrompt: reflection['healingPrompt'] ?? '',
-        isReflectionCompleted: (reflection['responseContent'] ?? '').isNotEmpty,
-      ));
+      await _loadCoachForUser(user);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
     }
+  }
+
+  Future<void> _loadCoachForUser(AppUser user) async {
+    final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final usage = await _repository.getUsage(user.uid, todayStr);
+    final int remaining = usage != null ? (20 - usage.messagesToday) : 20;
+
+    // Start a default talk session
+    final session = await _repository.createSession(user.uid, 'TALK');
+
+    // Load daily reflection
+    final moods = _ref.read(moodHistoryProvider).value ?? [];
+    final score = RecoveryCalculator.calculateTotalScore(
+      streakDays: user.noContactStreak,
+      recentMoods: moods,
+    );
+    final stage = RecoveryCalculator.getStage(score);
+    final reflection = await _repository.getOrCreateDailyReflectionPrompt(
+      user.uid,
+      todayStr,
+      stage,
+      user.noContactStreak,
+    );
+
+    state = AsyncValue.data(CoachState(
+      activeSession: session,
+      messagesRemaining: remaining,
+      dailyReflectionQuestion: reflection['question'] ?? '',
+      dailyReflectionPrompt: reflection['healingPrompt'] ?? '',
+      isReflectionCompleted: (reflection['responseContent'] ?? '').isNotEmpty,
+    ));
   }
 
   /// Send message in TALK or SOS mode
@@ -314,10 +378,16 @@ final coachControllerProvider =
 // Messages stream provider based on active session
 final coachMessagesProvider = StreamProvider<List<CoachMessage>>((ref) {
   final coachState = ref.watch(coachControllerProvider).value;
-  if (coachState == null || coachState.activeSession == null) {
+  final user = ref.watch(appUserProvider).value;
+  if (coachState == null ||
+      coachState.activeSession == null ||
+      user == null) {
     return Stream.value([]);
   }
-  return ref.read(coachRepositoryProvider).watchMessages(coachState.activeSession!.id);
+  return ref.read(coachRepositoryProvider).watchMessages(
+        coachState.activeSession!.id,
+        user.uid,
+      );
 });
 
 // Stream for user usage limits

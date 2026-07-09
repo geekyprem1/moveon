@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../theme/premium_theme_helper.dart';
 import 'auth_controller.dart';
+import 'google_sign_in_button.dart';
 import 'legal_screens.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -45,6 +46,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(errorMessage),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
+
+  Future<void> _googleSignIn() async {
+    final controller = ref.read(authControllerProvider.notifier);
+    final success = await controller.signInWithGoogle();
+
+    if (!mounted) return;
+
+    if (!success) {
+      final errorState = ref.read(authControllerProvider);
+      // User canceled the picker → silent; only show real errors.
+      if (errorState is! AsyncError) return;
+
+      final errorMessage = errorState.error
+          .toString()
+          .replaceAll(RegExp(r'\[.*?\]'), '')
+          .trim();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            errorMessage.isEmpty
+                ? 'Google sign-in failed. Please try again.'
+                : errorMessage,
+          ),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -380,6 +409,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       letterSpacing: 0.5,
                                     ),
                                   ),
+                          ),
+                          const SizedBox(height: 16),
+                          const AuthOrDivider(),
+                          const SizedBox(height: 16),
+                          GoogleSignInButton(
+                            isLoading: isLoading,
+                            onPressed: _googleSignIn,
                           ),
                         ],
                       ),

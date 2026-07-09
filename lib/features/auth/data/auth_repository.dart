@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../domain/app_user.dart';
 
 class AuthRepository {
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
+  final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+
+  bool _googleInitialized = false;
 
   AuthRepository({
     FirebaseAuth? firebaseAuth,
@@ -18,6 +22,12 @@ class AuthRepository {
 
   /// Get currently signed-in Firebase user
   User? get currentUser => _firebaseAuth.currentUser;
+
+  Future<void> _ensureGoogleInitialized() async {
+    if (_googleInitialized) return;
+    await _googleSignIn.initialize();
+    _googleInitialized = true;
+  }
 
   /// Fetch AppUser profile from Firestore
   Future<AppUser?> getAppUser(String uid) async {
@@ -46,6 +56,21 @@ class AuthRepository {
         });
   }
 
+  /// Ensure a Firestore profile exists for the signed-in Firebase user.
+  Future<void> _ensureUserDocument(User user) async {
+    final docRef = _firestore.collection('users').doc(user.uid);
+    final doc = await docRef.get();
+    if (doc.exists) return;
+
+    final newUser = AppUser(
+      uid: user.uid,
+      email: user.email?.trim() ?? '',
+      name: user.displayName,
+      onboarded: false,
+    );
+    await docRef.set(newUser.toJson());
+  }
+
   /// Sign In with Email & Password
   Future<UserCredential> signIn(String email, String password) async {
     return await _firebaseAuth.signInWithEmailAndPassword(
@@ -61,24 +86,58 @@ class AuthRepository {
       password: password.trim(),
     );
 
-    // Initialize the Firestore user document
     if (credential.user != null) {
-      final newUser = AppUser(
-        uid: credential.user!.uid,
-        email: email.trim(),
-        onboarded: false,
-      );
-      await _firestore
-          .collection('users')
-          .doc(credential.user!.uid)
-          .set(newUser.toJson());
+      await _ensureUserDocument(credential.user!);
     }
 
     return credential;
   }
 
-  /// Sign Out
+  /// Sign in with Google.
+  ///
+  /// Returns [UserCredential] on success, or `null` if the user canceled
+  /// the Google account picker.
+  Future<UserCredential?> signInWithGoogle() async {
+    await _ensureGoogleInitialized();
+
+    final GoogleSignInAccount googleUser;
+    try {
+      googleUser = await _googleSignIn.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        return null;
+      }
+      rethrow;
+    }
+
+    final idToken = googleUser.authentication.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'missing-id-token',
+        message:
+            'Google Sign-In did not return an ID token. Ensure Google Sign-In is enabled in Firebase and SHA-1 is configured.',
+      );
+    }
+
+    final credential = GoogleAuthProvider.credential(idToken: idToken);
+    final userCredential =
+        await _firebaseAuth.signInWithCredential(credential);
+
+    if (userCredential.user != null) {
+      await _ensureUserDocument(userCredential.user!);
+    }
+
+    return userCredential;
+  }
+
+  /// Sign Out (Firebase + Google)
   Future<void> signOut() async {
+    try {
+      await _ensureGoogleInitialized();
+      await _googleSignIn.signOut();
+    } catch (_) {
+      // Google may not have been used this session — still sign out of Firebase.
+    }
     await _firebaseAuth.signOut();
   }
 
@@ -116,12 +175,14 @@ class AuthRepository {
     await deleteCollection('emergency_clicks');
     await deleteCollection('sos_completions');
 
-    // Wipe main user profile doc
     await userRef.delete();
   }
 
   /// Update user record (e.g. for reset streak or updating details)
   Future<void> updateUser(AppUser user) async {
-    await _firestore.collection('users').doc(user.uid).set(user.toJson(), SetOptions(merge: true));
+    await _firestore
+        .collection('users')
+        .doc(user.uid)
+        .set(user.toJson(), SetOptions(merge: true));
   }
 }

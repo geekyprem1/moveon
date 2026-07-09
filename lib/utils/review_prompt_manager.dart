@@ -7,34 +7,60 @@ class ReviewPromptManager {
 
   static const String _prefKey = 'has_prompted_review';
 
+  /// Prevents concurrent / stacked dialogs when the dashboard rebuilds.
+  static bool _isShowing = false;
+
+  /// In-memory guard so we only attempt once per app session.
+  static bool _checkedThisSession = false;
+
   static Future<void> checkAndShow(
     BuildContext context, {
     required AppUser user,
     required int journalsCount,
     required int moodLogsCount,
   }) async {
+    // Never stack dialogs or re-check every rebuild.
+    if (_isShowing || _checkedThisSession) return;
+
     try {
       final prefs = await SharedPreferences.getInstance();
       final hasPrompted = prefs.getBool(_prefKey) ?? false;
 
-      if (hasPrompted) return;
+      if (hasPrompted) {
+        _checkedThisSession = true;
+        return;
+      }
 
       final bool meetStreak = user.noContactStreak >= 7;
       final bool meetJournals = journalsCount >= 3;
       final bool meetMoods = moodLogsCount >= 5;
 
-      if (meetStreak || meetJournals || meetMoods) {
-        if (!context.mounted) return;
-        _showReviewDialog(context, prefs);
+      if (!(meetStreak || meetJournals || meetMoods)) return;
+      if (!context.mounted) return;
+
+      // Mark before showing so rebuilds / concurrent calls cannot re-open it.
+      _isShowing = true;
+      _checkedThisSession = true;
+      await prefs.setBool(_prefKey, true);
+
+      if (!context.mounted) {
+        _isShowing = false;
+        return;
       }
-    } catch (_) {}
+
+      await _showReviewDialog(context);
+    } catch (_) {
+      // Ignore preference / dialog errors; never crash the dashboard.
+    } finally {
+      _isShowing = false;
+    }
   }
 
-  static void _showReviewDialog(BuildContext context, SharedPreferences prefs) {
-    showDialog(
+  static Future<void> _showReviewDialog(BuildContext context) async {
+    await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Enjoying Move On? 🌟'),
           content: const Text(
@@ -43,16 +69,13 @@ class ReviewPromptManager {
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.of(context).pop();
+                Navigator.of(dialogContext).pop();
               },
               child: const Text('Later'),
             ),
             TextButton(
-              onPressed: () async {
-                await prefs.setBool(_prefKey, true);
-                if (context.mounted) {
-                  Navigator.of(context).pop();
-                }
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
               },
               child: const Text(
                 'Don\'t Ask Again',
@@ -60,17 +83,14 @@ class ReviewPromptManager {
               ),
             ),
             TextButton(
-              onPressed: () async {
-                await prefs.setBool(_prefKey, true);
-                if (context.mounted) {
-                  Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Thank you! Redirecting to App Store...'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
-                }
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Thank you! Redirecting to App Store...'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
               },
               child: const Text(
                 'Rate Now',

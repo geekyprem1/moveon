@@ -32,12 +32,29 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     }
   }
 
+  /// Google Sign-In.
+  ///
+  /// Returns `true` on success, `false` if canceled or failed.
+  /// On failure (not cancel), [state] is [AsyncError] so UI can show a message.
+  Future<bool> signInWithGoogle() async {
+    state = const AsyncValue.loading();
+    try {
+      final authRepo = _ref.read(authRepositoryProvider);
+      final credential = await authRepo.signInWithGoogle();
+      state = const AsyncValue.data(null);
+      // null = user canceled the Google picker
+      return credential != null;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+
   Future<void> logout() async {
     state = const AsyncValue.loading();
     try {
-      // Clear journal local database cache
       await _ref.read(journalRepositoryProvider).clearCache();
-      
+
       final authRepo = _ref.read(authRepositoryProvider);
       await authRepo.signOut();
       state = const AsyncValue.data(null);
@@ -60,6 +77,7 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
   }
 }
 
-final authControllerProvider = StateNotifierProvider<AuthController, AsyncValue<void>>((ref) {
+final authControllerProvider =
+    StateNotifierProvider<AuthController, AsyncValue<void>>((ref) {
   return AuthController(ref);
 });

@@ -10,8 +10,11 @@ class CoachRepository {
   CoachRepository({FirebaseFirestore? firestore})
       : _firestore = firestore ?? FirebaseFirestore.instance;
 
-  /// Watch active session chat messages (ordered by timestamp)
-  Stream<List<CoachMessage>> watchMessages(String sessionId) {
+  /// Watch active session chat messages (ordered by timestamp).
+  ///
+  /// Filtered by [sessionId] only (composite-index friendly). [userId] is
+  /// applied client-side as a safety filter.
+  Stream<List<CoachMessage>> watchMessages(String sessionId, String userId) {
     return _firestore
         .collection('coach_chats')
         .where('sessionId', isEqualTo: sessionId)
@@ -20,6 +23,7 @@ class CoachRepository {
         .map((snapshot) {
       return snapshot.docs
           .map((doc) => CoachMessage.fromJson(doc.data()))
+          .where((m) => m.userId.isEmpty || m.userId == userId)
           .toList();
     });
   }
